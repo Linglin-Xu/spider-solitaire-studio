@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>蜘蛛纸牌工坊 v1.0.0 · Spider Solitaire Studio</title>
+  <title>蜘蛛纸牌工坊 v1.1.0 · Spider Solitaire Studio</title>
   <style>
     :root {
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -267,7 +267,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all var(--transition-fast);
+      transition: color var(--transition-fast), border-color var(--transition-fast);
       white-space: nowrap;
     }
 
@@ -393,6 +393,8 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .pill:hover { color: var(--text-main); border-color: var(--border-strong); }
@@ -640,6 +642,21 @@
       flex-wrap: wrap;
     }
 
+    .foundations-area.compact-16 {
+      gap: 4px;
+      max-width: 660px;
+    }
+
+    .foundations-area.compact-16 .foundation-slot {
+      width: 36px;
+      height: 50px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .foundations-area.compact-16 .foundation-slot.filled .f-rank { font-size: 9.5px; }
+    .foundations-area.compact-16 .foundation-slot.filled .f-suit { font-size: 15px; }
+
     .foundation-slot {
       width: 52px;
       height: 72px;
@@ -772,14 +789,15 @@
       font-weight: 700;
     }
 
-    /* 牌列滚动视口（兼容 13 列莫普夫人与手机横滑） */
+    /* 牌列滚动视口（兼容 13/16 列变体与手机横滑缩放） */
     .tableau-scroll {
       flex: 1;
       width: 100%;
       overflow-x: auto;
       overflow-y: visible;
-      padding-bottom: 12px;
+      padding-bottom: 14px;
       -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
     }
 
     .tableau-grid {
@@ -787,12 +805,15 @@
       grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
       gap: var(--col-gap);
       width: 100%;
-      min-width: 100%;
+      min-width: var(--board-min-w, 100%);
       align-items: start;
     }
 
+    .tableau-grid.cols-16 {
+      --col-gap: 5px;
+    }
+
     .tableau-grid.cols-13 {
-      min-width: 980px;
       --col-gap: 7px;
     }
 
@@ -807,6 +828,7 @@
       min-height: 430px;
       border-radius: 10px;
       transition: background 140ms ease, box-shadow 140ms ease;
+      touch-action: pan-x pan-y;
     }
 
     .col-empty-slot {
@@ -860,7 +882,7 @@
       border-radius: var(--card-radius);
       box-shadow: var(--shadow-card);
       transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms ease, filter 140ms ease;
-      touch-action: none;
+      touch-action: pan-x pan-y;
       overflow: hidden;
     }
 
@@ -896,9 +918,14 @@
     .card.face-up.suit-H { color: var(--suit-heart); }
     .card.face-up.suit-D { color: var(--suit-diamond); }
 
-    /* 可拖动牌组交互反馈 */
+    /* 可拖动牌组交互反馈（仅可动牌接管 touch-action，暗牌与压牌保留原生横滑） */
     .card.movable {
       cursor: grab;
+      touch-action: none;
+    }
+
+    body.scissor-armed .card.webbed {
+      touch-action: none;
     }
 
     .card.movable:hover {
@@ -1095,16 +1122,17 @@
 
     .card-web-badge {
       position: absolute;
-      top: 3px;
+      bottom: 4px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(159, 18, 57, 0.94);
       color: #ffe4e6;
       font-size: 10px;
       font-weight: 800;
-      padding: 1px 5px;
+      padding: 1px 6px;
       border-radius: 999px;
       line-height: 1.25;
+      white-space: nowrap;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
     }
 
@@ -1292,15 +1320,108 @@
       font-size: 14px;
     }
 
+    /* 移动端吸顶底部拇指栏 & 悬浮缩放控制条 */
+    .mobile-zoom-bar {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 10005;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 6px 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(12px);
+      align-items: center;
+      gap: 6px;
+    }
+    .mobile-zoom-bar.open { display: flex; }
+    .zoom-readout {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      min-width: 44px;
+      text-align: center;
+      color: var(--accent-text);
+    }
+
+    .mobile-dock {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 10004;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-strong);
+      backdrop-filter: blur(14px);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.36);
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .dock-btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      line-height: 1.1;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      position: relative;
+      min-height: 46px;
+    }
+
+    .dock-btn .dock-ico { font-size: 15px; line-height: 1; }
+    .dock-btn:active:not(:disabled) { transform: scale(0.95); }
+    .dock-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .dock-btn.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .dock-btn.armed {
+      background: #f59e0b;
+      border-color: #fde68a;
+      color: #1c1917;
+    }
+    .dock-btn.active-glow {
+      background: #38bdf8;
+      border-color: #bae6fd;
+      color: #082f49;
+    }
+    .dock-badge {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 9.5px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+    }
+    body.mode-classic .dock-badge { color: #1c1917; }
+
     /* 响应式适配：平板与手机端 */
     @media (max-width: 960px) {
       .app-shell { padding: 8px 8px 16px; gap: 8px; }
       .top-header { padding: 8px 10px; }
       .mode-tab { padding: 6px 9px; font-size: 12px; }
-      .table-stage { padding: 10px 8px 14px; min-height: 480px; }
+      .table-stage { padding: 10px 8px 14px; min-height: 460px; }
       .tableau-grid { --col-gap: 5px; }
-      .tableau-grid.cols-10 { min-width: 620px; }
-      .tableau-grid.cols-7 { min-width: 450px; }
       .foundation-slot { width: 38px; height: 54px; font-size: 13px; }
       .foundation-slot.filled .f-suit { font-size: 17px; }
       .stock-deck-card { width: 44px; height: 60px; margin-left: -32px; }
@@ -1312,19 +1433,67 @@
       .card-bottom-corner { display: none; }
     }
 
+    @media (max-width: 768px) {
+      .app-shell { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+      .mobile-dock { display: grid; }
+      .toast-host { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+      /* 移动端把撤销/提示交给底部拇指栏，释放顶栏纵向空间 */
+      .hud-actions #btnUndo,
+      .hud-actions #btnHint { display: none !important; }
+      .sub-bar { padding: 7px 9px; gap: 6px; }
+      .sub-group {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        width: 100%;
+        padding-bottom: 2px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .sub-group::-webkit-scrollbar { display: none; }
+      .sub-group .pill, .sub-group .sub-label, .sub-group .rule-tag { flex-shrink: 0; }
+      .rule-tags { font-size: 11px; gap: 4px; }
+    }
+
     @media (max-width: 560px) {
       .brand-sub { display: none; }
-      .hud-stats { gap: 8px 12px; }
+      .brand-icon { width: 30px; height: 30px; font-size: 16px; }
+      .brand-title h1 { font-size: 14.5px; }
+      .hud-bar { padding: 6px 9px; gap: 6px; }
+      .hud-stats { gap: 8px 11px; }
       .stat-value { font-size: 13.5px; }
       .btn { padding: 5px 8px; font-size: 11.5px; }
       .foundations-area { gap: 4px; }
       .foundation-slot { width: 34px; height: 48px; font-size: 12px; border-radius: 6px; }
       .foundation-slot.filled .f-rank { font-size: 10px; }
       .foundation-slot.filled .f-suit { font-size: 15px; }
-      .table-top-row { min-height: 62px; gap: 8px; }
-      .tableau-grid.cols-10 { min-width: 540px; }
-      .tableau-grid.cols-7 { min-width: 372px; }
+      .foundations-area.compact-16 {
+        display: grid;
+        grid-template-columns: repeat(8, 34px);
+        gap: 4px;
+      }
+      .foundations-area.compact-16 .foundation-slot {
+        width: 34px;
+        height: 40px;
+      }
+      .table-top-row { min-height: 58px; gap: 8px; }
+      .inferno-strip { padding: 6px 9px; gap: 6px; }
+      .doom-hint { display: none; }
+      .card-web-badge { font-size: 8.5px; padding: 1px 4px; bottom: 3px; }
+      body.zoom-fit .card-top { padding: 2px 2px 0; justify-content: center; }
+      body.zoom-fit .card-tr { display: none; }
+      body.zoom-fit .card-rank { font-size: 10.5px; }
+      body.zoom-fit .card-suit-sm { font-size: 9.5px; }
+      body.zoom-fit .card-suit-lg { font-size: 16px; }
+      body.zoom-fit .card-royal-badge { display: none; }
     }
+
+    .tableau-grid.cols-16 .card-top { padding: 3px 4px 0; }
+    .tableau-grid.cols-16 .card-rank { font-size: clamp(11px, 1.05vw, 15px); }
+    .tableau-grid.cols-16 .card-suit-sm,
+    .tableau-grid.cols-16 .card-tr { font-size: clamp(10px, 0.95vw, 13px); }
+    .tableau-grid.cols-16 .card-suit-lg { font-size: clamp(18px, 2vw, 30px); }
+    .tableau-grid.cols-16 .card-royal-badge,
+    .tableau-grid.cols-16 .card-bottom-corner { display: none; }
   </style>
 </head>
 <body class="mode-classic">
@@ -1336,8 +1505,8 @@
       <div class="brand">
         <div class="brand-icon" id="brandIcon">🕷️</div>
         <div class="brand-title">
-          <h1>蜘蛛纸牌工坊 <span class="version-pill">v1.0.0</span></h1>
-          <div class="brand-sub" id="brandSub">原版经典 · 优化智玩 · 机制炼狱 · 6大真实变体</div>
+          <h1>蜘蛛纸牌工坊 <span class="version-pill">v1.1.0</span></h1>
+          <div class="brand-sub" id="brandSub">原版经典 · 优化智玩 · 机制炼狱 · 10大真实变体</div>
         </div>
       </div>
 
@@ -1352,8 +1521,10 @@
         <button class="btn btn-toggle" id="btn4Color" title="切换高对比四色牌面（♠黑 ♥红 ♦蓝 ♣绿）">🎨 四色</button>
         <button class="btn btn-toggle on" id="btnSmartClick" title="开启后单点可移动牌组自动飞向最优列；关闭则使用两步点选或拖拽">⚡ 快移</button>
         <button class="btn btn-toggle on" id="btnSound" title="开关 Web Audio 合成纸牌音效">🔊 音效</button>
+        <button class="btn btn-toggle on" id="btnVibrate" title="开关移动端触感轻震反馈">📳 震动</button>
+        <button class="btn" id="btnZoomToggle" title="调节牌桌缩放比例（移动端/超宽变体推荐）">🔍 缩放</button>
         <button class="btn" id="btnFocus" title="隐藏顶栏进入沉浸桌面 (Esc 退出)">⛶ 专注</button>
-        <button class="btn" id="btnGuide" title="查看原版/优化/地狱及6大变体规则百科">📖 百科</button>
+        <button class="btn" id="btnGuide" title="查看原版/优化/地狱及10大变体规则百科">📖 百科</button>
       </div>
     </header>
 
@@ -1445,6 +1616,25 @@
 
   <div class="toast-host" id="toastHost"></div>
 
+  <!-- 牌桌缩放浮条（桌面与移动端通用） -->
+  <div class="mobile-zoom-bar" id="zoomBar">
+    <button class="btn" id="btnZoomOut" style="padding:4px 10px;">－</button>
+    <span class="zoom-readout" id="zoomReadout">100%</span>
+    <button class="btn" id="btnZoomIn" style="padding:4px 10px;">＋</button>
+    <button class="btn" id="btnZoomFit" style="padding:4px 9px;" title="缩小牌桌尝试一屏全景预览">📐 适屏</button>
+    <button class="btn" id="btnZoomReset" style="padding:4px 9px;">重置</button>
+    <button class="btn" id="btnZoomClose" style="padding:4px 8px;">✕</button>
+  </div>
+
+  <!-- 移动端吸顶底部拇指操作栏 -->
+  <nav class="mobile-dock" id="mobileDock" aria-label="移动端快捷操作栏">
+    <button class="dock-btn" id="dockUndo"><span class="dock-ico">↩</span><span>撤销</span></button>
+    <button class="dock-btn" id="dockAction"><span class="dock-ico">💡</span><span>提示</span></button>
+    <button class="dock-btn" id="dockDeal"><span class="dock-ico">🃏</span><span>发牌</span><span class="dock-badge" id="dockDealBadge">5</span></button>
+    <button class="dock-btn" id="dockZoom"><span class="dock-ico">🔍</span><span id="dockZoomLabel">缩放</span></button>
+    <button class="dock-btn" id="dockFocus"><span class="dock-ico">⛶</span><span id="dockFocusLabel">专注</span></button>
+  </nav>
+
   <!-- 规则与变体百科弹窗 -->
   <div class="modal-backdrop" id="guideModal">
     <div class="modal-card">
@@ -1466,7 +1656,7 @@
           </li>
         </ul>
 
-        <h3>2. 收录的 6 大真实蜘蛛纸牌变体</h3>
+        <h3>2. 收录的 10 大真实蜘蛛纸牌变体</h3>
         <table>
           <thead>
             <tr>
@@ -1492,9 +1682,24 @@
               <td>浓缩快节奏版：克朗代克阶梯发牌（1~7 张，余 24 张在牌堆），支持 1/2/4 花色。</td>
             </tr>
             <tr>
+              <td><strong>👻 鬼火 (Will o' the Wisp)</strong></td>
+              <td>1副(52) / 7列</td>
+              <td>超轻快迷你变体：开局每列仅 3 张（2 暗 1 明，共 21 张），余 31 张分 5 轮发牌，胜率友好。</td>
+            </tr>
+            <tr>
+              <td><strong>🃏 傻瓜西蒙 (Simple Simon)</strong></td>
+              <td>1副(52) / 10列</td>
+              <td>单副牌全明牌零发牌堆（前 3 列各 8 张，余列 7~1 阶梯），纯策略逻辑。</td>
+            </tr>
+            <tr>
+              <td><strong>🪲 甲虫 (Beetle)</strong></td>
+              <td>2副(104) / 10列</td>
+              <td>开局 54 张<strong>全明牌</strong>且保留 50 张发牌堆，<strong>允许空列发牌</strong>，仅同花色连续序列可整体拖动。</td>
+            </tr>
+            <tr>
               <td><strong>🦂 蝎子纸牌 (Scorpion)</strong></td>
               <td>1副(52) / 7列</td>
-              <td>育空融合变体：<strong>仅同花色降序接龙</strong>，可拖动<strong>任意明牌及其下方全部牌</strong>（无论是否有序），<strong>空列仅限 K</strong>，3 张备用牌随时发至前 3 列。</td>
+              <td>育空融合变体：<strong>仅同花色降序接龙</strong>，可拖动<strong>任意明牌及其下方全部牌</strong>，<strong>空列仅限 K</strong>，3 张备用牌随时发至前 3 列。</td>
             </tr>
             <tr>
               <td><strong>🐝 黄蜂纸牌 (Wasp)</strong></td>
@@ -1506,12 +1711,18 @@
               <td>2副(104) / 13列</td>
               <td>纯硬核明牌博弈：13 列 × 8 张<strong>全明牌开局、无发牌堆</strong>，零运气成分纯拼规划。</td>
             </tr>
+            <tr>
+              <td><strong>🦖 巨型蜘蛛 (Gigantic Spider)</strong></td>
+              <td>4副(208) / 16列</td>
+              <td>终极史诗耐力局：4 副牌 208 张、16 列 × 5 张开局 + 128 张（8 轮）发牌，集齐 <strong>16 组 K→A</strong>！</td>
+            </tr>
           </tbody>
         </table>
 
-        <h3>3. 快捷键一览</h3>
+        <h3>3. 移动端触控与快捷键</h3>
         <p>
-          <code>Z</code> / <code>Ctrl+Z</code> 撤销 · <code>H</code> 战术提示 · <code>D</code> 发牌 ·
+          <strong>移动端</strong>：底部常驻拇指栏可一键撤销/提示(地狱自动切照明)/发牌/缩放/专注；在暗牌或牌桌背景左右滑即可平稳横移宽牌桌；触屏拖牌自带<strong>防手指遮挡抬高</strong>与<strong>边缘自动滚屏</strong>。<br/>
+          <strong>键盘快捷键</strong>：<code>Z</code> / <code>Ctrl+Z</code> 撤销 · <code>H</code> 战术提示 · <code>D</code> 发牌 ·
           <code>F</code> 地狱洞察照明 · <code>S</code> 地狱剪网 · <code>R</code> 重玩本局 ·
           <code>N</code> 新局 · <code>Esc</code> 退出专注 / 关闭弹窗
         </p>
@@ -1699,6 +1910,54 @@
         layout: 'klondike7',
         tags: ['1副牌 7列阶梯', '快节奏浓缩局', '集齐 4 组 K→A'],
       },
+      will_o_wisp: {
+        id: 'will_o_wisp',
+        icon: '👻',
+        name: '鬼火',
+        en: "Will o' the Wisp",
+        decks: 1,
+        cols: 7,
+        allowedSuits: [1, 2, 4],
+        defaultSuits: 4,
+        moveRule: 'same_suit',
+        dropRule: 'any_desc',
+        emptyRule: 'any',
+        dealRule: 'relaxed_tail',
+        layout: 'wisp7',
+        tags: ['1副牌 7列×3张', '31张余牌轻快节奏', '集齐 4 组 K→A'],
+      },
+      simple_simon: {
+        id: 'simple_simon',
+        icon: '🃏',
+        name: '傻瓜西蒙',
+        en: 'Simple Simon',
+        decks: 1,
+        cols: 10,
+        allowedSuits: [2, 4],
+        defaultSuits: 4,
+        moveRule: 'same_suit',
+        dropRule: 'any_desc',
+        emptyRule: 'any',
+        dealRule: 'none',
+        layout: 'simon10',
+        tags: ['1副牌 10列阶梯', '全明牌零发牌堆', '纯信息逻辑'],
+      },
+      beetle: {
+        id: 'beetle',
+        icon: '🪲',
+        name: '甲虫',
+        en: 'Beetle',
+        decks: 2,
+        cols: 10,
+        allowedSuits: [2, 4],
+        defaultSuits: 4,
+        moveRule: 'same_suit',
+        dropRule: 'any_desc',
+        emptyRule: 'any',
+        dealRule: 'relaxed',
+        layout: 'beetle10',
+        tags: ['2副牌 10列全明牌', '允许空列发牌', '同花色序列整体拖'],
+      },
       scorpion: {
         id: 'scorpion',
         icon: '🦂',
@@ -1746,6 +2005,22 @@
         dealRule: 'none',
         layout: 'mrsmop13',
         tags: ['2副牌 13列×8张', '全明牌零发牌堆', '纯信息博弈'],
+      },
+      gigantic_spider: {
+        id: 'gigantic_spider',
+        icon: '🦖',
+        name: '巨型蜘蛛',
+        en: 'Gigantic Spider',
+        decks: 4,
+        cols: 16,
+        allowedSuits: [1, 2, 4],
+        defaultSuits: 2,
+        moveRule: 'same_suit',
+        dropRule: 'any_desc',
+        emptyRule: 'any',
+        dealRule: 'classic',
+        layout: 'gigantic16',
+        tags: ['4副牌 208张 · 16列', '8轮发牌 · 16组K→A', '终极耐力史诗局'],
       },
     };
 
@@ -1897,6 +2172,8 @@
       fourColor: false,
       smartClick: true,
       sound: true,
+      vibrate: true,
+      boardZoom: 100, // 75 ~ 155，或 0 表示自动适屏
       relaxedDeal: true, // 优化版默认开启宽松发牌
       classicSuits: 1,
       optimizedSuits: 2,
@@ -1907,11 +2184,20 @@
         black_widow: 4,
         tarantula: 4,
         spiderette: 2,
+        will_o_wisp: 4,
+        simple_simon: 4,
+        beetle: 4,
         scorpion: 4,
         wasp: 4,
         mrs_mop: 4,
+        gigantic_spider: 2,
       },
     };
+
+    function haptic(pattern = 8) {
+      if (!prefs.vibrate || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+      try { navigator.vibrate(pattern); } catch {}
+    }
 
     let prefs = loadJSON(STORAGE_PREF_KEY, defaultPrefs);
     prefs = Object.assign({}, defaultPrefs, prefs, {
@@ -1947,6 +2233,7 @@
     let flashCooldownUntil = 0;
     let autoCompleting = false;
     let lastRestartClickTs = 0;
+    let lastReplayClickTs = 0;
     let flippedCardIds = new Set();
 
     // 高精度单调计时器（切后台自动暂停）
@@ -2092,6 +2379,38 @@
             cols[c].push(card);
           }
         }
+      } else if (rules.layout === 'wisp7') {
+        // 鬼火：7 列 × 3 张（2 暗 1 明 = 21 张），余 31 张发牌堆
+        for (let c = 0; c < 7; c++) {
+          for (let r = 0; r < 3; r++) {
+            const card = Object.assign({}, deck[cursor++]);
+            card.faceUp = (r === 2);
+            card.revealedAtMove = 0;
+            cols[c].push(card);
+          }
+        }
+      } else if (rules.layout === 'simon10') {
+        // 傻瓜西蒙：10 列全明牌（8,8,8,7,6,5,4,3,2,1 = 52 张），无牌堆
+        const counts = [8, 8, 8, 7, 6, 5, 4, 3, 2, 1];
+        for (let c = 0; c < 10; c++) {
+          for (let r = 0; r < counts[c]; r++) {
+            const card = Object.assign({}, deck[cursor++]);
+            card.faceUp = true;
+            card.revealedAtMove = 0;
+            cols[c].push(card);
+          }
+        }
+      } else if (rules.layout === 'beetle10') {
+        // 甲虫：前 4 列各 6 张、后 6 列各 5 张（54 张全明牌），余 50 张发牌堆
+        for (let c = 0; c < 10; c++) {
+          const count = c < 4 ? 6 : 5;
+          for (let r = 0; r < count; r++) {
+            const card = Object.assign({}, deck[cursor++]);
+            card.faceUp = true;
+            card.revealedAtMove = 0;
+            cols[c].push(card);
+          }
+        }
       } else if (rules.layout === 'scorpion7') {
         for (let c = 0; c < 7; c++) {
           for (let r = 0; r < 7; r++) {
@@ -2106,6 +2425,16 @@
           for (let r = 0; r < 8; r++) {
             const card = Object.assign({}, deck[cursor++]);
             card.faceUp = true;
+            card.revealedAtMove = 0;
+            cols[c].push(card);
+          }
+        }
+      } else if (rules.layout === 'gigantic16') {
+        // 巨型蜘蛛：16 列 × 5 张（4 暗 1 明 = 80 张），余 128 张 = 8 整轮发牌
+        for (let c = 0; c < 16; c++) {
+          for (let r = 0; r < 5; r++) {
+            const card = Object.assign({}, deck[cursor++]);
+            card.faceUp = (r === 4);
             card.revealedAtMove = 0;
             cols[c].push(card);
           }
@@ -2344,11 +2673,14 @@
 
       if (webShattered > 0) {
         sfx.shatter();
+        haptic([14, 24, 18]);
         showToast('💥 同花色接龙震碎蛛网封印！');
       } else if (revealedNew) {
         sfx.cardFlip();
+        haptic(12);
       } else {
         sfx.cardSlide();
+        haptic(7);
       }
 
       // 检查是否完成 K → A 同花色整套序列
@@ -2424,6 +2756,7 @@
 
       if (clearedCount > 0) {
         sfx.runClear();
+        haptic([18, 28, 18, 28, 32]);
         const rect = document.getElementById('foundationsArea').getBoundingClientRect();
         spawnBurst(rect.left + Math.min(rect.width, 260), rect.top + 36, 34);
         if (state.mode !== 'inferno') {
@@ -2504,11 +2837,15 @@
       }
 
       sfx.dealRow();
+      haptic([10, 20, 10]);
       checkCompletedRuns();
       startTimerIfNeeded();
-      saveCurrentBoard();
-      renderAll();
-      if (!state.won) checkBoardHealthAndAutoComplete();
+      // 强制厄运发牌由调用方 executeMove 统一存档与渲染，避免双次重绘
+      if (!forcedByDoom) {
+        saveCurrentBoard();
+        renderAll();
+        if (!state.won) checkBoardHealthAndAutoComplete();
+      }
       return true;
     }
 
@@ -2594,6 +2931,16 @@
       const alreadySameSuitParent = prevCard && prevCard.faceUp && prevCard.suit === lead.suit && prevCard.rank === lead.rank + 1;
       const alreadyDescParent = prevCard && prevCard.faceUp && prevCard.rank === lead.rank + 1;
 
+      // 计算待移动牌组从首张起纯同花色连续降序的长度（修复蝎子/黄蜂变体混杂压牌时的收牌误判）
+      let movingPureSameSuitLen = 1;
+      for (let m = 1; m < moving.length; m++) {
+        if (moving[m].suit === lead.suit && moving[m].rank === moving[m - 1].rank - 1) {
+          movingPureSameSuitLen++;
+        } else {
+          break;
+        }
+      }
+
       if (destTop) {
         const sameSuitTarget = destTop.suit === lead.suit;
         if (sameSuitTarget) {
@@ -2614,16 +2961,16 @@
             }
             if (destChainLen <= srcChainLen) return { score: -500, reason: '' };
           }
-          score += 70 + destChainLen * 10 + moving.length * 4;
+          score += 70 + destChainLen * 10 + movingPureSameSuitLen * 4;
           reason = `将 ${SUIT_SYMBOL[lead.suit]}${RANK_LABEL[lead.rank]} 接入同花色连龙（${SUIT_SYMBOL[destTop.suit]}${RANK_LABEL[destTop.rank]}）`;
-          if (destChainLen + moving.length >= 13) {
+          if (movingPureSameSuitLen === moving.length && destChainLen + movingPureSameSuitLen >= 13) {
             score += 200;
             reason = `一举收齐 ${SUIT_SYMBOL[lead.suit]} K→A 完整序列！`;
           }
         } else {
           if (alreadySameSuitParent) {
             score -= 65; // 尽量不拆纯同花色去贴杂花色
-          } else if (alreadyDescParent && !prevCard.faceUp === false) {
+          } else if (alreadyDescParent) {
             // 从一张杂花色移到另一张杂花色，仅在能翻开暗牌或腾空列时给正分
             score -= 22;
           } else {
@@ -2750,18 +3097,41 @@
       }
     }
 
+    function findBestAutoCompleteMove() {
+      // 自动收牌严格只执行同花色整列合并，杜绝跨花色来回振荡
+      let best = null;
+      for (let c = 0; c < state.columns.length; c++) {
+        const col = state.columns[c];
+        if (col.length === 0) continue;
+        const lead = col[0];
+        for (let to = 0; to < state.columns.length; to++) {
+          if (to === c) continue;
+          const destCol = state.columns[to];
+          if (destCol.length === 0) continue;
+          const destTop = destCol[destCol.length - 1];
+          if (destTop.suit === lead.suit && destTop.rank === lead.rank + 1) {
+            const totalLen = destCol.length + col.length;
+            if (!best || totalLen > best.totalLen) {
+              best = { fromCol: c, fromIndex: 0, toCol: to, totalLen };
+            }
+          }
+        }
+      }
+      return best;
+    }
+
     async function runAutoComplete() {
       if (autoCompleting || !canAutoCompleteNow()) return;
       autoCompleting = true;
       document.getElementById('btnAutoComplete').disabled = true;
 
       let guard = 0;
-      while (!state.won && guard < 120) {
+      while (!state.won && guard < 180) {
         guard++;
-        const move = findBestBoardHint();
+        const move = findBestAutoCompleteMove();
         if (!move) break;
         executeMove(move.fromCol, move.fromIndex, move.toCol, { silentCheck: true });
-        await new Promise((r) => setTimeout(r, 110));
+        await new Promise((r) => setTimeout(r, 100));
       }
 
       autoCompleting = false;
@@ -2859,9 +3229,16 @@
     }
 
     function loadOrStartMode(mode) {
+      const rules = getCurrentRules(mode);
       const key = getBoardKey(mode);
       const saved = savedBoards[key];
-      if (saved && saved.columns && !saved.won) {
+      if (
+        saved &&
+        Array.isArray(saved.columns) &&
+        saved.columns.length === rules.cols &&
+        saved.suitsCount === rules.suitsCount &&
+        !saved.won
+      ) {
         state = deepClone(saved);
         selected = null;
         hintVisual = null;
@@ -2881,6 +3258,7 @@
     function saveCurrentBoard() {
       if (!state) return;
       const key = getBoardKey(state.mode);
+      const maxPersistHistory = state.columns.length >= 16 ? 8 : 15;
       savedBoards[key] = {
         mode: state.mode,
         variantId: state.variantId,
@@ -2894,7 +3272,7 @@
         moves: state.moves,
         elapsedMs: state.elapsedMs,
         won: state.won,
-        history: state.history.slice(-25),
+        history: state.history.slice(-maxPersistHistory),
         bookmark: state.bookmark,
         doom: state.doom,
         scissorsLeft: state.scissorsLeft,
@@ -2902,7 +3280,14 @@
       };
       try {
         localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(savedBoards));
-      } catch {}
+      } catch {
+        // 若空间紧张，仅保留当前模式与精简历史，避免存档静默失败
+        try {
+          const compact = { [key]: Object.assign({}, savedBoards[key], { history: state.history.slice(-4) }) };
+          localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(compact));
+          savedBoards = compact;
+        } catch {}
+      }
     }
 
     /* =========================================================================
@@ -2962,7 +3347,7 @@
         classic: '原版经典 · 104张标准规则 · 复古翡翠桌面',
         optimized: '优化智玩 · 优选开局 · AI战术教练 · 锚点回溯',
         inferno: '机制炼狱 · 记忆迷雾 · 蛛网封印 · 厄运反噬',
-        variants: '经典变体馆 · 黑寡妇 / 狼蛛 / 迷你蜘蛛 / 蝎子 / 黄蜂 / 莫普夫人',
+        variants: '经典变体馆 · 黑寡妇 / 狼蛛 / 迷你 / 鬼火 / 傻瓜西蒙 / 甲虫 / 蝎子 / 黄蜂 / 莫普夫人 / 巨型蜘蛛',
       };
       document.getElementById('brandIcon').textContent = icons[state.mode];
       document.getElementById('brandSub').textContent = subs[state.mode];
@@ -2975,6 +3360,9 @@
       document.getElementById('btnSmartClick').classList.toggle('on', prefs.smartClick);
       document.getElementById('btnSound').classList.toggle('on', prefs.sound);
       document.getElementById('btnSound').textContent = prefs.sound ? '🔊 音效' : '🔇 静音';
+      document.getElementById('btnVibrate').classList.toggle('on', prefs.vibrate);
+      document.getElementById('btnVibrate').textContent = prefs.vibrate ? '📳 震动' : '📴 关震';
+      updateZoomReadout();
     }
 
     function renderSubBar() {
@@ -3092,11 +3480,70 @@
       btnScissor.textContent = scissorArmed ? '✂️ 点击蛛网牌...' : `✂️ 剪网 ×${state.scissorsLeft}`;
       btnScissor.classList.toggle('armed', scissorArmed);
       btnScissor.disabled = state.scissorsLeft <= 0 && !scissorArmed;
+      renderMobileDock();
+    }
+
+    function updateZoomReadout() {
+      const label = prefs.boardZoom === 0 ? '适屏' : `${prefs.boardZoom}%`;
+      document.body.classList.toggle('zoom-fit', prefs.boardZoom === 0);
+      const el = document.getElementById('zoomReadout');
+      if (el) el.textContent = label;
+      const dLabel = document.getElementById('dockZoomLabel');
+      if (dLabel) dLabel.textContent = label;
+    }
+
+    function renderMobileDock() {
+      if (!state) return;
+      const rules = getCurrentRules();
+      const dockUndo = document.getElementById('dockUndo');
+      const dockAction = document.getElementById('dockAction');
+      const dockDeal = document.getElementById('dockDeal');
+      const dockDealBadge = document.getElementById('dockDealBadge');
+      const dockFocus = document.getElementById('dockFocus');
+      const dockFocusLabel = document.getElementById('dockFocusLabel');
+
+      dockUndo.disabled = state.history.length === 0 || (state.mode === 'inferno' && state.undosLeft <= 0);
+
+      // 地狱模式：把底部第 2 槽动态切为「洞察照明」（长按或右侧仍可剪网，或照明冷却中展示倒计时）
+      dockAction.classList.remove('armed', 'active-glow', 'on');
+      if (state.mode === 'inferno') {
+        const now = Date.now();
+        if (flashActiveUntil > now) {
+          dockAction.innerHTML = `<span class="dock-ico">🔦</span><span>${((flashActiveUntil - now) / 1000).toFixed(0)}s</span>`;
+          dockAction.classList.add('active-glow');
+          dockAction.disabled = true;
+        } else if (flashCooldownUntil > now) {
+          dockAction.innerHTML = `<span class="dock-ico">🔦</span><span>${Math.ceil((flashCooldownUntil - now) / 1000)}s</span>`;
+          dockAction.disabled = true;
+        } else {
+          dockAction.innerHTML = `<span class="dock-ico">🔦</span><span>照明</span>`;
+          dockAction.disabled = false;
+        }
+      } else {
+        dockAction.innerHTML = `<span class="dock-ico">💡</span><span>提示</span>`;
+        dockAction.disabled = !rules.allowHint;
+      }
+
+      if (rules.dealRule === 'none' || state.stock.length === 0) {
+        dockDeal.disabled = true;
+        dockDealBadge.style.display = 'none';
+      } else {
+        const perDeal = rules.dealRule === 'reserve3' ? 3 : rules.cols;
+        const roundsLeft = Math.ceil(state.stock.length / perDeal);
+        dockDeal.disabled = !canDealStock().ok;
+        dockDealBadge.style.display = 'inline-block';
+        dockDealBadge.textContent = String(roundsLeft);
+      }
+
+      const isFocus = document.body.classList.contains('focus-mode');
+      dockFocus.classList.toggle('on', isFocus);
+      dockFocusLabel.textContent = isFocus ? '退出' : '专注';
     }
 
     function renderFoundationsAndStock() {
       const rules = getCurrentRules();
       const fArea = document.getElementById('foundationsArea');
+      fArea.classList.toggle('compact-16', rules.targetRuns >= 16);
       fArea.innerHTML = '';
       for (let i = 0; i < rules.targetRuns; i++) {
         const suit = state.foundations[i];
@@ -3124,6 +3571,7 @@
 
       const perDeal = rules.dealRule === 'reserve3' ? 3 : rules.cols;
       const roundsLeft = Math.ceil(state.stock.length / perDeal);
+      const visualCards = Math.min(roundsLeft, 5); // 视觉最多叠 5 张，防止 8 轮巨型蜘蛛挤爆顶栏
       const dealStatus = canDealStock();
       stockEl.className = 'stock-pile' + (state.stock.length === 0 ? ' empty' : !dealStatus.ok ? ' blocked' : '');
 
@@ -3131,10 +3579,10 @@
         stockEl.innerHTML = `<div class="stock-empty-slot">已发完</div>`;
         metaEl.innerHTML = `<div>发牌堆</div><strong>0 张</strong>`;
       } else {
-        for (let r = 0; r < roundsLeft; r++) {
+        for (let r = 0; r < visualCards; r++) {
           const cardDiv = document.createElement('div');
           cardDiv.className = 'stock-deck-card';
-          if (r === roundsLeft - 1) {
+          if (r === visualCards - 1) {
             cardDiv.innerHTML = `<span class="stock-count-badge">${state.stock.length}</span>`;
           }
           stockEl.appendChild(cardDiv);
@@ -3161,17 +3609,39 @@
       return { downStep, upStep };
     }
 
+    function computeBoardMinWidth(cols) {
+      // 0 = 适屏模式（尽量压缩进当前视口，16列保留最低可读宽度）
+      if (prefs.boardZoom === 0) {
+        if (cols >= 16) return Math.max(window.innerWidth - 24, 620);
+        if (cols >= 13) return Math.max(window.innerWidth - 24, 520);
+        return 0; // 100% 宽度完全适屏
+      }
+      const isNarrow = window.innerWidth <= 960;
+      const baseCardW = cols >= 16 ? (isNarrow ? 50 : 66)
+        : cols >= 13 ? (isNarrow ? 54 : 74)
+        : cols === 7 ? (isNarrow ? 54 : 96)
+        : (isNarrow ? 54 : 84);
+      const gap = cols >= 16 ? 5 : cols >= 13 ? 7 : isNarrow ? 5 : 10;
+      const scaledW = Math.round((baseCardW * cols + gap * (cols - 1)) * (prefs.boardZoom / 100));
+      return scaledW;
+    }
+
     function renderBoard() {
       const rules = getCurrentRules();
       const grid = document.getElementById('tableauGrid');
+      const scrollEl = document.getElementById('tableauScroll');
       grid.className = `tableau-grid cols-${rules.cols}`;
       grid.style.setProperty('--cols', rules.cols);
+
+      const minW = computeBoardMinWidth(rules.cols);
+      grid.style.setProperty('--board-min-w', minW > 0 ? `${minW}px` : '100%');
       grid.innerHTML = '';
 
-      // 先计算单列参考高度
-      const gridWidth = grid.getBoundingClientRect().width || Math.min(window.innerWidth - 40, 1200);
-      const gap = rules.cols === 13 ? 7 : rules.cols === 7 ? 14 : 10;
-      const colWidth = Math.max(52, (gridWidth - gap * (rules.cols - 1)) / rules.cols);
+      // 精准计算单列参考宽度与卡牌高度
+      const availW = scrollEl.clientWidth || Math.min(window.innerWidth - 24, 1200);
+      const gridWidth = Math.max(availW, minW || availW);
+      const gap = rules.cols >= 16 ? 5 : rules.cols >= 13 ? 7 : window.innerWidth <= 960 ? 5 : rules.cols === 7 ? 14 : 10;
+      const colWidth = Math.max(32, (gridWidth - gap * (rules.cols - 1)) / rules.cols);
       const cardHeight = colWidth * 1.4;
 
       state.columns.forEach((col, colIdx) => {
@@ -3278,15 +3748,49 @@
       renderHud();
       renderFoundationsAndStock();
       renderBoard();
+      renderMobileDock();
       checkBoardHealthAndAutoComplete();
     }
 
     /* =========================================================================
-       14. 丝滑拖拽 + 单点智能快移（统一 Pointer Events 支持鼠标与触屏）
+       14. 丝滑拖拽 + 触屏防遮挡抬高 + 边缘自动横滑 + 单点智能快移
        ========================================================================= */
     let dragCtx = null;
-
+    let edgeScrollRaf = null;
+    const tableauScroll = document.getElementById('tableauScroll');
     const tableauGrid = document.getElementById('tableauGrid');
+
+    function startEdgeScrollLoop() {
+      if (edgeScrollRaf) return;
+      const tick = () => {
+        if (!dragCtx || !dragCtx.dragging) {
+          edgeScrollRaf = null;
+          return;
+        }
+        const rect = tableauScroll.getBoundingClientRect();
+        const edge = 48;
+        const x = dragCtx.lastClientX;
+        let delta = 0;
+        if (x < rect.left + edge) {
+          delta = -Math.ceil(((rect.left + edge - x) / edge) * 14);
+        } else if (x > rect.right - edge) {
+          delta = Math.ceil(((x - (rect.right - edge)) / edge) * 14);
+        }
+        if (delta !== 0) {
+          tableauScroll.scrollLeft += delta;
+          updateDragHoverTarget(dragCtx.lastGx, dragCtx.lastGy);
+        }
+        edgeScrollRaf = requestAnimationFrame(tick);
+      };
+      edgeScrollRaf = requestAnimationFrame(tick);
+    }
+
+    function stopEdgeScrollLoop() {
+      if (edgeScrollRaf) {
+        cancelAnimationFrame(edgeScrollRaf);
+        edgeScrollRaf = null;
+      }
+    }
 
     tableauGrid.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -3298,6 +3802,7 @@
         if (selected) {
           if (!executeMove(selected.col, selected.index, destCol)) {
             sfx.error();
+            haptic([24, 30, 24]);
             showToast(getCurrentRules().emptyRule === 'king_only' ? '👑 该规则下空列仅允许填入 K！' : '无法移入该空列');
           }
         }
@@ -3320,6 +3825,7 @@
           scissorArmed = false;
           document.body.classList.remove('scissor-armed');
           sfx.shatter();
+          haptic([14, 24, 18]);
           const rect = cardEl.getBoundingClientRect();
           spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 20, ['#fbbf24', '#fb7185', '#ffffff']);
           showToast('✂️ 已剪断蛛网封印！');
@@ -3331,10 +3837,17 @@
         return;
       }
 
-      // 若已选中某牌组，点击另一列顶部尝试直接落牌
+      // 若已选中某牌组（两步点选模式），点击另一列尝试直接落牌
       if (selected && selected.col !== colIdx) {
         if (canDropOnColumn(selected.col, selected.index, colIdx)) {
           executeMove(selected.col, selected.index, colIdx);
+          return;
+        }
+        if (!isRunMovable(colIdx, cardIdx)) {
+          sfx.error();
+          haptic([24, 30, 24]);
+          selected = null;
+          renderBoard();
           return;
         }
       }
@@ -3342,6 +3855,7 @@
       if (!isRunMovable(colIdx, cardIdx)) {
         if (card.webbed) {
           sfx.error();
+          haptic([24, 30, 24]);
           cardEl.classList.add('invalid-shake');
           setTimeout(() => cardEl.classList.remove('invalid-shake'), 280);
           showToast('🕸️ 该牌已被蛛网封印！在其上接同花色下一张牌、完成K→A或使用剪网可破除。');
@@ -3350,16 +3864,21 @@
       }
 
       const rect = cardEl.getBoundingClientRect();
+      const touchLift = e.pointerType === 'touch' ? 34 : 0;
       dragCtx = {
         pointerId: e.pointerId,
+        pointerType: e.pointerType,
         colIdx,
         cardIdx,
         startX: e.clientX,
         startY: e.clientY,
         offsetX: e.clientX - rect.left,
-        offsetY: e.clientY - rect.top,
+        offsetY: e.clientY - rect.top + touchLift,
         cardWidth: rect.width,
         cardHeight: rect.height,
+        lastClientX: e.clientX,
+        lastGx: rect.left,
+        lastGy: rect.top - touchLift,
         dragging: false,
         ghostEl: null,
         hoveredCol: null,
@@ -3371,13 +3890,18 @@
       if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
       const dx = e.clientX - dragCtx.startX;
       const dy = e.clientY - dragCtx.startY;
+      dragCtx.lastClientX = e.clientX;
 
-      if (!dragCtx.dragging && Math.hypot(dx, dy) > 6) {
+      const threshold = dragCtx.pointerType === 'touch' ? 9 : 6;
+      if (!dragCtx.dragging && Math.hypot(dx, dy) > threshold) {
         startDragVisual(dragCtx, e.clientX, e.clientY);
+        startEdgeScrollLoop();
       }
       if (dragCtx.dragging) {
         const gx = e.clientX - dragCtx.offsetX;
         const gy = e.clientY - dragCtx.offsetY;
+        dragCtx.lastGx = gx;
+        dragCtx.lastGy = gy;
         dragCtx.ghostEl.style.transform = `translate3d(${gx}px, ${gy}px, 0)`;
         updateDragHoverTarget(gx, gy);
       }
@@ -3387,6 +3911,7 @@
       if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
       const ctx = dragCtx;
       dragCtx = null;
+      stopEdgeScrollLoop();
 
       if (ctx.dragging) {
         const targetCol = ctx.hoveredCol;
@@ -3395,6 +3920,7 @@
           executeMove(ctx.colIdx, ctx.cardIdx, targetCol);
         } else if (targetCol !== null) {
           sfx.error();
+          haptic([24, 30, 24]);
         }
       } else {
         handleCardClick(ctx.colIdx, ctx.cardIdx);
@@ -3403,6 +3929,7 @@
 
     window.addEventListener('pointercancel', () => {
       if (!dragCtx) return;
+      stopEdgeScrollLoop();
       cleanupDragVisual(dragCtx);
       dragCtx = null;
     });
@@ -3647,16 +4174,66 @@
       if (prefs.sound) sfx.cardFlip();
     });
 
+    document.getElementById('btnVibrate').addEventListener('click', () => {
+      prefs.vibrate = !prefs.vibrate;
+      savePrefs();
+      applyBodyTheme();
+      if (prefs.vibrate) haptic(14);
+      showToast(prefs.vibrate ? '📳 已开启触感震动反馈' : '📴 已关闭震动反馈');
+    });
+
+    function setBoardZoom(nextZoom) {
+      prefs.boardZoom = nextZoom === 0 ? 0 : Math.max(75, Math.min(155, nextZoom));
+      savePrefs();
+      updateZoomReadout();
+      renderBoard();
+    }
+
+    function toggleZoomBar(forceOff = false) {
+      const bar = document.getElementById('zoomBar');
+      const next = forceOff ? false : !bar.classList.contains('open');
+      bar.classList.toggle('open', next);
+      document.getElementById('btnZoomToggle').classList.toggle('on', next);
+      document.getElementById('dockZoom').classList.toggle('on', next);
+    }
+
+    document.getElementById('btnZoomToggle').addEventListener('click', () => toggleZoomBar());
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      const cur = prefs.boardZoom === 0 ? 100 : prefs.boardZoom;
+      setBoardZoom(cur - 15);
+    });
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      const cur = prefs.boardZoom === 0 ? 100 : prefs.boardZoom;
+      setBoardZoom(cur + 15);
+    });
+    document.getElementById('btnZoomFit').addEventListener('click', () => {
+      setBoardZoom(0);
+      showToast('📐 已切换一屏全景适屏模式');
+    });
+    document.getElementById('btnZoomReset').addEventListener('click', () => setBoardZoom(100));
+    document.getElementById('btnZoomClose').addEventListener('click', () => toggleZoomBar(true));
+
     function toggleFocusMode(forceOff = false) {
       const next = forceOff ? false : !document.body.classList.contains('focus-mode');
       document.body.classList.toggle('focus-mode', next);
       document.getElementById('btnExitFocus').style.display = next ? 'inline-flex' : 'none';
+      renderMobileDock();
       renderBoard();
     }
 
     document.getElementById('btnFocus').addEventListener('click', () => toggleFocusMode());
     document.getElementById('btnExitFocus').addEventListener('click', () => toggleFocusMode(true));
     document.getElementById('btnGuide').addEventListener('click', () => openModal('guideModal'));
+
+    // 移动端底部拇指栏绑定
+    document.getElementById('dockUndo').addEventListener('click', undoMove);
+    document.getElementById('dockAction').addEventListener('click', () => {
+      if (state && state.mode === 'inferno') triggerInfernoFlash();
+      else showHint();
+    });
+    document.getElementById('dockDeal').addEventListener('click', () => dealFromStock(false));
+    document.getElementById('dockZoom').addEventListener('click', () => toggleZoomBar());
+    document.getElementById('dockFocus').addEventListener('click', () => toggleFocusMode());
 
     // HUD 操作按钮
     document.getElementById('btnUndo').addEventListener('click', undoMove);
@@ -3687,11 +4264,22 @@
       showToast(`🎴 已发新局（种子 #${state.seed}）`);
     });
 
-    document.getElementById('btnReplay').addEventListener('click', () => {
+    function requestReplayCurrent() {
       if (!state) return;
+      if (!state.won && state.elapsedMs > 10000 && state.moves >= 4) {
+        const now = Date.now();
+        if (now - lastReplayClickTs > 2500) {
+          lastReplayClickTs = now;
+          showToast('再次点击「🔁 重玩」确认从头重玩本局');
+          return;
+        }
+      }
+      lastReplayClickTs = 0;
       startNewGame(state.mode, state.seed);
       showToast(`🔁 已按同牌序重玩（种子 #${state.seed}）`);
-    });
+    }
+
+    document.getElementById('btnReplay').addEventListener('click', requestReplayCurrent);
 
     // 地狱模式技能按钮
     function triggerInfernoFlash() {
@@ -3769,6 +4357,8 @@
       if (k === 'escape') {
         if (document.querySelector('.modal-backdrop.open')) {
           closeAllModals();
+        } else if (document.getElementById('zoomBar').classList.contains('open')) {
+          toggleZoomBar(true);
         } else if (scissorArmed) {
           scissorArmed = false;
           document.body.classList.remove('scissor-armed');
@@ -3791,8 +4381,8 @@
       else if (k === 'd') dealFromStock(false);
       else if (k === 'f') triggerInfernoFlash();
       else if (k === 's') toggleInfernoScissor();
-      else if (k === 'r') startNewGame(state.mode, state.seed);
-      else if (k === 'n') startNewGame(state.mode);
+      else if (k === 'r') requestReplayCurrent();
+      else if (k === 'n') document.getElementById('btnNewDeal').click();
     });
 
     // 窗口缩放时重算动态牌列间距
