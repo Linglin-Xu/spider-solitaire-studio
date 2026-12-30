@@ -2,6 +2,11 @@
 
 > 零外部依赖的**单 HTML 文件**多模式蜘蛛纸牌合集，完整集成 **原版经典 / 优化智玩 / 机制炼狱 / 10 大真实变体**，双击即玩，兼顾桌面硬核策略与移动端单手畅玩体验。
 
+### ▶ 在线立即游玩
+
+直接点击打开（电脑 / 手机浏览器免安装即玩）：  
+**[https://linglin-xu.github.io/spider-solitaire-studio/](https://linglin-xu.github.io/spider-solitaire-studio/)**
+
 ---
 
 ## 内置四大模式
