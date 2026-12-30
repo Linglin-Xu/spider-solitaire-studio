@@ -1,0 +1,3812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>蜘蛛纸牌工坊 v1.0.0 · Spider Solitaire Studio</title>
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --transition-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+      /* 默认主题：优化工作室（深翠曜石） */
+      --bg-page: #071318;
+      --bg-radial:
+        radial-gradient(ellipse 80% 55% at 50% 0%, rgba(16, 185, 129, 0.22), transparent 65%),
+        radial-gradient(circle at 88% 92%, rgba(56, 189, 248, 0.12), transparent 45%);
+      --bg-table: linear-gradient(180deg, rgba(12, 37, 36, 0.72) 0%, rgba(7, 22, 27, 0.9) 100%);
+      --bg-surface: rgba(13, 25, 34, 0.9);
+      --bg-surface-2: rgba(20, 38, 50, 0.92);
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(148, 163, 184, 0.34);
+      --text-main: #edf6f9;
+      --text-muted: #9ab3c2;
+      --text-dim: #647d8c;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.18);
+      --accent-text: #34d399;
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.18);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.2);
+      --info: #38bdf8;
+      --slot-bg: rgba(255, 255, 255, 0.04);
+      --slot-border: rgba(148, 163, 184, 0.22);
+      --card-back-a: #0f3d4c;
+      --card-back-b: #08232e;
+      --card-back-accent: rgba(52, 211, 153, 0.45);
+      --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.38);
+      --shadow-drag: 0 18px 36px rgba(0, 0, 0, 0.55);
+
+      /* 纸牌花色配色（默认传统双色） */
+      --suit-spade: #111827;
+      --suit-club: #111827;
+      --suit-heart: #dc2626;
+      --suit-diamond: #dc2626;
+
+      /* 动态牌桌尺寸 */
+      --cols: 10;
+      --col-gap: 10px;
+      --card-radius: 9px;
+      --card-aspect: 1.4;
+    }
+
+    /* 四色牌面增强（高对比职业牌组） */
+    body.deck-4color {
+      --suit-spade: #0f172a;
+      --suit-heart: #dc2626;
+      --suit-diamond: #2563eb;
+      --suit-club: #15803d;
+    }
+
+    /* 模式一：原版经典（Windows 复古翡翠绿绒桌面） */
+    body.mode-classic {
+      --bg-page: #0a4928;
+      --bg-radial:
+        radial-gradient(ellipse 85% 65% at 50% 18%, rgba(28, 148, 82, 0.45), transparent 70%),
+        radial-gradient(circle at 50% 100%, rgba(4, 38, 19, 0.8), transparent 60%);
+      --bg-table: linear-gradient(180deg, rgba(13, 94, 51, 0.42) 0%, rgba(8, 60, 32, 0.65) 100%);
+      --bg-surface: rgba(8, 52, 29, 0.9);
+      --bg-surface-2: rgba(12, 72, 40, 0.92);
+      --border-subtle: rgba(255, 232, 163, 0.22);
+      --border-strong: rgba(255, 215, 110, 0.44);
+      --text-main: #f7faf4;
+      --text-muted: #cce4d3;
+      --text-dim: #88b59a;
+      --accent: #eab308;
+      --accent-soft: rgba(234, 179, 8, 0.2);
+      --accent-text: #fde047;
+      --slot-bg: rgba(0, 0, 0, 0.14);
+      --slot-border: rgba(255, 232, 163, 0.26);
+      --card-back-a: #1d4ed8;
+      --card-back-b: #1e3a8a;
+      --card-back-accent: rgba(191, 219, 254, 0.55);
+    }
+
+    /* 模式三：地狱蜘蛛（火山猩红曜石） */
+    body.mode-inferno {
+      --bg-page: #120609;
+      --bg-radial:
+        radial-gradient(ellipse 80% 55% at 50% 0%, rgba(225, 29, 72, 0.26), transparent 65%),
+        radial-gradient(circle at 15% 88%, rgba(249, 115, 22, 0.16), transparent 48%);
+      --bg-table: linear-gradient(180deg, rgba(38, 10, 17, 0.72) 0%, rgba(16, 5, 9, 0.92) 100%);
+      --bg-surface: rgba(28, 10, 15, 0.92);
+      --bg-surface-2: rgba(46, 15, 22, 0.94);
+      --border-subtle: rgba(251, 113, 133, 0.22);
+      --border-strong: rgba(251, 113, 133, 0.46);
+      --text-main: #fff1f2;
+      --text-muted: #fda4af;
+      --text-dim: #9f5260;
+      --accent: #f43f5e;
+      --accent-soft: rgba(244, 63, 94, 0.22);
+      --accent-text: #fb7185;
+      --slot-bg: rgba(244, 63, 94, 0.06);
+      --slot-border: rgba(251, 113, 133, 0.26);
+      --card-back-a: #7f1d1d;
+      --card-back-b: #3b0712;
+      --card-back-accent: rgba(251, 191, 36, 0.45);
+    }
+
+    /* 模式四：经典变体（紫晶博物沙龙） */
+    body.mode-variants {
+      --bg-page: #0f0d1c;
+      --bg-radial:
+        radial-gradient(ellipse 80% 55% at 50% 0%, rgba(139, 92, 246, 0.24), transparent 65%),
+        radial-gradient(circle at 85% 90%, rgba(236, 72, 153, 0.12), transparent 45%);
+      --bg-table: linear-gradient(180deg, rgba(25, 20, 48, 0.72) 0%, rgba(13, 10, 26, 0.9) 100%);
+      --bg-surface: rgba(22, 19, 40, 0.92);
+      --bg-surface-2: rgba(34, 28, 60, 0.94);
+      --border-subtle: rgba(196, 181, 253, 0.2);
+      --border-strong: rgba(196, 181, 253, 0.4);
+      --text-main: #f5f3ff;
+      --text-muted: #c4b5fd;
+      --text-dim: #7c6ca8;
+      --accent: #8b5cf6;
+      --accent-soft: rgba(139, 92, 246, 0.22);
+      --accent-text: #a78bfa;
+      --slot-bg: rgba(139, 92, 246, 0.06);
+      --slot-border: rgba(196, 181, 253, 0.26);
+      --card-back-a: #4c1d95;
+      --card-back-b: #2e1065;
+      --card-back-accent: rgba(216, 180, 254, 0.48);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      background-image: var(--bg-radial);
+      background-attachment: fixed;
+      color: var(--text-main);
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .app-shell {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 10px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 100vh;
+      overflow-x: clip;
+    }
+
+    /* 专注模式隐藏头部与多余条幅 */
+    body.focus-mode .top-header,
+    body.focus-mode .sub-bar,
+    body.focus-mode .coach-banner:not(.active-tip) {
+      display: none !important;
+    }
+    body.focus-mode .app-shell {
+      padding-top: 6px;
+      gap: 6px;
+    }
+
+    /* 顶部主导航栏 */
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .version-pill {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* 四大模式切换器 */
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .mode-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .mode-tab:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .mode-tab.active {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.32);
+    }
+
+    body.mode-classic .mode-tab.active {
+      color: #1c1917;
+    }
+
+    .header-utils {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* 通用按钮 */
+    .btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface-2);
+      color: var(--text-main);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+    body.mode-classic .btn-accent { color: #1c1917; }
+
+    .btn-warn {
+      background: var(--warn-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: rgba(244, 63, 94, 0.48);
+      color: #fda4af;
+    }
+
+    .btn-toggle.on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    /* 子配置栏（花色 / 炼狱档位 / 6大变体切换 + 规则标签） */
+    .sub-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+    }
+
+    .sub-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sub-label {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 2px;
+    }
+
+    .pill {
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill:hover { color: var(--text-main); border-color: var(--border-strong); }
+    .pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .rule-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .rule-tag {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* 状态 HUD + 快捷操作条 */
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .stat-value.accent { color: var(--accent-text); }
+    .stat-value.warn { color: #fbbf24; }
+    .stat-value.danger { color: #fb7185; }
+
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 地狱模式专属厄运条与技能条 */
+    .inferno-strip {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(90deg, rgba(127, 29, 29, 0.36), rgba(38, 10, 17, 0.85));
+      border: 1px solid rgba(244, 63, 94, 0.42);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+    }
+    body.mode-inferno .inferno-strip { display: flex; }
+
+    .doom-meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .doom-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fda4af;
+      white-space: nowrap;
+    }
+
+    .doom-track {
+      flex: 1;
+      max-width: 220px;
+      height: 10px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(251, 113, 133, 0.32);
+    }
+
+    .doom-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #f43f5e);
+      border-radius: 999px;
+      transition: width 220ms ease;
+    }
+
+    .doom-fill.critical {
+      animation: pulseBar 0.7s infinite alternate;
+    }
+
+    @keyframes pulseBar {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.45); }
+    }
+
+    .doom-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .inferno-skills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-skill {
+      position: relative;
+      overflow: hidden;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(251, 113, 133, 0.48);
+      color: #ffe4e6;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all var(--transition-fast);
+    }
+    .btn-skill:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.32);
+      transform: translateY(-1px);
+    }
+    .btn-skill.armed {
+      background: #f59e0b;
+      border-color: #fde68a;
+      color: #1c1917;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.55);
+    }
+    .btn-skill.active-glow {
+      background: #38bdf8;
+      border-color: #bae6fd;
+      color: #082f49;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.6);
+    }
+    .btn-skill:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* AI 战术提示 / 状态横幅 */
+    .coach-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      font-size: 12.5px;
+      color: var(--text-main);
+    }
+    .coach-banner.visible { display: flex; }
+    .coach-banner.warn {
+      background: var(--warn-soft);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+    .coach-banner.danger {
+      background: var(--danger-soft);
+      border-color: rgba(244, 63, 94, 0.6);
+    }
+
+    /* 主牌桌容器 */
+    .table-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--bg-table);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 14px 18px;
+      position: relative;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 46px rgba(0, 0, 0, 0.34);
+      min-height: 540px;
+    }
+
+    .table-stage.shake {
+      animation: tableShake 0.38s ease;
+    }
+
+    @keyframes tableShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    /* 牌桌顶区：左回收区（Foundations） + 中间提示/自动收牌 + 右发牌堆（Stock） */
+    .table-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 78px;
+      flex-wrap: wrap;
+    }
+
+    .foundations-area {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .foundation-slot {
+      width: 52px;
+      height: 72px;
+      border-radius: 7px;
+      border: 1.5px dashed var(--slot-border);
+      background: var(--slot-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: var(--text-dim);
+      position: relative;
+      transition: all 200ms ease;
+    }
+
+    .foundation-slot.filled {
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+      animation: foundationPop 360ms cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+
+    @keyframes foundationPop {
+      0% { transform: scale(0.75); }
+      65% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .foundation-slot.filled .f-rank {
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .foundation-slot.filled .f-suit {
+      font-size: 22px;
+      line-height: 1.05;
+    }
+
+    .table-center-cta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stock-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stock-meta {
+      text-align: right;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .stock-meta strong {
+      color: var(--text-main);
+      font-family: var(--font-mono);
+    }
+
+    .stock-pile {
+      position: relative;
+      height: 76px;
+      min-width: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      cursor: pointer;
+      padding-right: 4px;
+    }
+
+    .stock-pile.empty {
+      cursor: default;
+      opacity: 0.45;
+    }
+
+    .stock-pile.blocked {
+      cursor: not-allowed;
+    }
+
+    .stock-deck-card {
+      width: 54px;
+      height: 74px;
+      border-radius: 7px;
+      border: 1.5px solid rgba(255, 255, 255, 0.72);
+      background-color: var(--card-back-b);
+      background-image:
+        repeating-linear-gradient(45deg, var(--card-back-a) 0 6px, var(--card-back-b) 6px 12px),
+        radial-gradient(circle at 50% 50%, var(--card-back-accent) 0 2px, transparent 2px);
+      background-size: 100% 100%, 10px 10px;
+      box-shadow: -2px 3px 8px rgba(0, 0, 0, 0.4);
+      margin-left: -40px;
+      transition: transform 150ms ease, box-shadow 150ms ease;
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+    .stock-deck-card:first-child { margin-left: 0; }
+    .stock-pile:hover:not(.empty):not(.blocked) .stock-deck-card:last-child {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5), 0 0 0 2px var(--accent);
+    }
+
+    .stock-count-badge {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.74);
+      color: #fff;
+    }
+
+    .stock-empty-slot {
+      width: 54px;
+      height: 74px;
+      border-radius: 7px;
+      border: 1.5px dashed var(--slot-border);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    /* 牌列滚动视口（兼容 13 列莫普夫人与手机横滑） */
+    .tableau-scroll {
+      flex: 1;
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: visible;
+      padding-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tableau-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      gap: var(--col-gap);
+      width: 100%;
+      min-width: 100%;
+      align-items: start;
+    }
+
+    .tableau-grid.cols-13 {
+      min-width: 980px;
+      --col-gap: 7px;
+    }
+
+    .tableau-grid.cols-7 {
+      max-width: 1040px;
+      margin: 0 auto;
+      --col-gap: 14px;
+    }
+
+    .tableau-col {
+      position: relative;
+      min-height: 430px;
+      border-radius: 10px;
+      transition: background 140ms ease, box-shadow 140ms ease;
+    }
+
+    .col-empty-slot {
+      width: 100%;
+      aspect-ratio: 1 / var(--card-aspect);
+      border-radius: var(--card-radius);
+      border: 1.5px dashed var(--slot-border);
+      background: var(--slot-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--text-dim);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .col-empty-slot span {
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.8;
+    }
+
+    .tableau-col.drop-valid .col-empty-slot,
+    .tableau-col.drop-valid::after {
+      border-color: var(--accent);
+    }
+
+    .tableau-col.drop-target {
+      background: rgba(16, 185, 129, 0.12);
+      box-shadow: inset 0 0 0 2px var(--accent);
+    }
+    body.mode-inferno .tableau-col.drop-target {
+      background: rgba(244, 63, 94, 0.14);
+    }
+
+    .tableau-col.hint-dest {
+      background: rgba(250, 204, 21, 0.14);
+      box-shadow: inset 0 0 0 2px #facc15;
+    }
+
+    /* 扑克牌样式 */
+    .card {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      aspect-ratio: 1 / var(--card-aspect);
+      border-radius: var(--card-radius);
+      box-shadow: var(--shadow-card);
+      transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 140ms ease, filter 140ms ease;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    /* 牌背 */
+    .card.face-down {
+      background-color: var(--card-back-b);
+      background-image:
+        repeating-linear-gradient(135deg, var(--card-back-a) 0 7px, var(--card-back-b) 7px 14px),
+        repeating-linear-gradient(45deg, transparent 0 10px, rgba(255, 255, 255, 0.05) 10px 11px);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      cursor: default;
+    }
+
+    .card.face-down::after {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border-radius: calc(var(--card-radius) - 4px);
+      border: 1px solid var(--card-back-accent);
+      pointer-events: none;
+    }
+
+    /* 牌面 */
+    .card.face-up {
+      background: linear-gradient(180deg, #ffffff 0%, #f5f7fb 100%);
+      border: 1.5px solid #cbd5e1;
+      color: var(--suit-spade);
+      cursor: default;
+    }
+
+    .card.face-up.suit-S { color: var(--suit-spade); }
+    .card.face-up.suit-C { color: var(--suit-club); }
+    .card.face-up.suit-H { color: var(--suit-heart); }
+    .card.face-up.suit-D { color: var(--suit-diamond); }
+
+    /* 可拖动牌组交互反馈 */
+    .card.movable {
+      cursor: grab;
+    }
+
+    .card.movable:hover {
+      filter: brightness(1.03);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 0 1.5px var(--accent);
+    }
+
+    /* 不可移动的压牌轻微灰暗区分（提升可读性） */
+    .card.face-up.locked-in-stack {
+      background: linear-gradient(180deg, #e8edf4 0%, #dde4ee 100%);
+      border-color: #b7c3d4;
+    }
+
+    /* 优化模式：同花色可移动连龙左侧微光条 */
+    body.mode-optimized .card.in-pure-run::before,
+    body.mode-variants .card.in-pure-run::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3.5px;
+      background: var(--accent);
+      opacity: 0.78;
+      pointer-events: none;
+    }
+
+    /* 选中态 / 提示源态 */
+    .card.selected {
+      box-shadow: 0 0 0 2.5px #38bdf8, 0 10px 24px rgba(56, 189, 248, 0.35) !important;
+      transform: translateY(-3px);
+    }
+
+    .card.hint-source {
+      box-shadow: 0 0 0 3px #facc15, 0 0 20px rgba(250, 204, 21, 0.55) !important;
+      animation: hintPulse 0.85s ease-in-out infinite alternate;
+    }
+
+    @keyframes hintPulse {
+      from { transform: translateY(0); }
+      to { transform: translateY(-4px); }
+    }
+
+    .card.dragging-origin {
+      opacity: 0.22 !important;
+    }
+
+    .card.just-flipped {
+      animation: cardFlipPop 230ms cubic-bezier(0.2, 1.15, 0.3, 1);
+    }
+
+    @keyframes cardFlipPop {
+      0% { transform: scaleX(0.15) translateY(-4px); filter: brightness(1.25); }
+      100% { transform: scaleX(1) translateY(0); filter: brightness(1); }
+    }
+
+    .card.invalid-shake {
+      animation: cardShake 260ms ease;
+    }
+
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    /* 牌面内部排版：顶部始终清晰露出的点数与花色 */
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px 0;
+      line-height: 1;
+      font-weight: 900;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card-tl {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 2px;
+    }
+
+    .card-rank {
+      font-size: clamp(13px, 1.45vw, 20px);
+      letter-spacing: -0.04em;
+    }
+
+    .card-suit-sm {
+      font-size: clamp(12px, 1.3vw, 17px);
+    }
+
+    .card-tr {
+      font-size: clamp(12px, 1.25vw, 17px);
+      opacity: 0.92;
+    }
+
+    .card-center {
+      position: absolute;
+      inset: 26% 6px 8% 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .card-suit-lg {
+      font-size: clamp(24px, 3.2vw, 48px);
+      line-height: 1;
+      opacity: 0.92;
+    }
+
+    .card-royal-badge {
+      font-size: clamp(9px, 0.8vw, 12px);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      opacity: 0.42;
+      margin-top: 2px;
+    }
+
+    .card-bottom-corner {
+      position: absolute;
+      right: 6px;
+      bottom: 4px;
+      font-size: clamp(10px, 1vw, 14px);
+      font-weight: 800;
+      opacity: 0.55;
+      transform: rotate(180deg);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    /* 地狱模式：记忆迷雾遮罩 */
+    .card.fogged .card-top,
+    .card.fogged .card-center,
+    .card.fogged .card-bottom-corner {
+      opacity: 0.04;
+      filter: blur(5px);
+      transition: opacity 260ms ease, filter 260ms ease;
+    }
+
+    .card-fog-veil {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(190, 18, 60, 0.25), rgba(15, 6, 11, 0.92) 78%);
+      border: 1px solid rgba(251, 113, 133, 0.28);
+      border-radius: inherit;
+      padding: 5px 6px;
+      color: rgba(253, 164, 175, 0.72);
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .card.fogged .card-fog-veil {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    body.flash-active .card.fogged .card-top,
+    body.flash-active .card.fogged .card-center,
+    body.flash-active .card.fogged .card-bottom-corner {
+      opacity: 1 !important;
+      filter: none !important;
+    }
+    body.flash-active .card.fogged .card-fog-veil {
+      opacity: 0.14;
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+
+    /* 地狱模式：蛛网封印覆层 */
+    .card-web-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 2px rgba(225, 29, 72, 0.85);
+      background: radial-gradient(circle at 50% 50%, rgba(225, 29, 72, 0.08), rgba(136, 19, 55, 0.26));
+    }
+
+    .card-web-overlay svg {
+      width: 100%;
+      height: 100%;
+      opacity: 0.72;
+    }
+
+    .card-web-badge {
+      position: absolute;
+      top: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(159, 18, 57, 0.94);
+      color: #ffe4e6;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      line-height: 1.25;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    body.scissor-armed .card.webbed {
+      cursor: crosshair !important;
+      box-shadow: 0 0 0 2.5px #fbbf24, 0 0 16px rgba(251, 191, 36, 0.65) !important;
+    }
+
+    /* 拖拽悬浮层 */
+    .drag-layer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 9999;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .drag-layer .card {
+      box-shadow: var(--shadow-drag);
+      border-color: var(--accent);
+    }
+
+    /* 粒子特效画布 */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9990;
+    }
+
+    /* Toast 轻量提示 */
+    .toast-host {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10010;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      animation: toastIn 200ms ease, toastOut 260ms ease 2.4s forwards;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastOut {
+      to { opacity: 0; transform: translateY(-6px); }
+    }
+
+    /* 模态弹窗（规则百科 / 胜利结算 / 种子设置 / 统计） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 10020;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      color: var(--text-main);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-body {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    .modal-body h3 {
+      margin: 14px 0 6px;
+      font-size: 14.5px;
+      color: var(--text-main);
+    }
+
+    .modal-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 12.5px;
+    }
+
+    .modal-body th, .modal-body td {
+      border: 1px solid var(--border-subtle);
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    .modal-body th {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+    }
+
+    .modal-footer {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .win-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .win-stat-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .win-stat-box .k { font-size: 11px; color: var(--text-dim); }
+    .win-stat-box .v { font-size: 19px; font-weight: 800; font-family: var(--font-mono); color: var(--accent-text); margin-top: 2px; }
+
+    .seed-input-row {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .seed-input-row input {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: rgba(0, 0, 0, 0.25);
+      font-family: var(--font-mono);
+      font-size: 14px;
+    }
+
+    /* 响应式适配：平板与手机端 */
+    @media (max-width: 960px) {
+      .app-shell { padding: 8px 8px 16px; gap: 8px; }
+      .top-header { padding: 8px 10px; }
+      .mode-tab { padding: 6px 9px; font-size: 12px; }
+      .table-stage { padding: 10px 8px 14px; min-height: 480px; }
+      .tableau-grid { --col-gap: 5px; }
+      .tableau-grid.cols-10 { min-width: 620px; }
+      .tableau-grid.cols-7 { min-width: 450px; }
+      .foundation-slot { width: 38px; height: 54px; font-size: 13px; }
+      .foundation-slot.filled .f-suit { font-size: 17px; }
+      .stock-deck-card { width: 44px; height: 60px; margin-left: -32px; }
+      .stock-pile { height: 62px; }
+      .card-top { padding: 3px 4px 0; }
+      .card-rank { font-size: 13px; }
+      .card-suit-sm, .card-tr { font-size: 11px; }
+      .card-suit-lg { font-size: 24px; }
+      .card-bottom-corner { display: none; }
+    }
+
+    @media (max-width: 560px) {
+      .brand-sub { display: none; }
+      .hud-stats { gap: 8px 12px; }
+      .stat-value { font-size: 13.5px; }
+      .btn { padding: 5px 8px; font-size: 11.5px; }
+      .foundations-area { gap: 4px; }
+      .foundation-slot { width: 34px; height: 48px; font-size: 12px; border-radius: 6px; }
+      .foundation-slot.filled .f-rank { font-size: 10px; }
+      .foundation-slot.filled .f-suit { font-size: 15px; }
+      .table-top-row { min-height: 62px; gap: 8px; }
+      .tableau-grid.cols-10 { min-width: 540px; }
+      .tableau-grid.cols-7 { min-width: 372px; }
+    }
+  </style>
+</head>
+<body class="mode-classic">
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="app-shell">
+    <!-- 顶部主栏 -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-icon" id="brandIcon">🕷️</div>
+        <div class="brand-title">
+          <h1>蜘蛛纸牌工坊 <span class="version-pill">v1.0.0</span></h1>
+          <div class="brand-sub" id="brandSub">原版经典 · 优化智玩 · 机制炼狱 · 6大真实变体</div>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" role="tablist" aria-label="游戏模式">
+        <button class="mode-tab active" data-mode="classic" role="tab">🕷️ 原版</button>
+        <button class="mode-tab" data-mode="optimized" role="tab">✨ 优化版</button>
+        <button class="mode-tab" data-mode="inferno" role="tab">🔥 地狱版</button>
+        <button class="mode-tab" data-mode="variants" role="tab">🧩 经典变体</button>
+      </nav>
+
+      <div class="header-utils">
+        <button class="btn btn-toggle" id="btn4Color" title="切换高对比四色牌面（♠黑 ♥红 ♦蓝 ♣绿）">🎨 四色</button>
+        <button class="btn btn-toggle on" id="btnSmartClick" title="开启后单点可移动牌组自动飞向最优列；关闭则使用两步点选或拖拽">⚡ 快移</button>
+        <button class="btn btn-toggle on" id="btnSound" title="开关 Web Audio 合成纸牌音效">🔊 音效</button>
+        <button class="btn" id="btnFocus" title="隐藏顶栏进入沉浸桌面 (Esc 退出)">⛶ 专注</button>
+        <button class="btn" id="btnGuide" title="查看原版/优化/地狱及6大变体规则百科">📖 百科</button>
+      </div>
+    </header>
+
+    <!-- 模式子选项与规则说明栏 -->
+    <section class="sub-bar" id="subBar">
+      <div class="sub-group" id="subControls"></div>
+      <div class="rule-tags" id="ruleTags"></div>
+    </section>
+
+    <!-- HUD 统计与操作栏 -->
+    <section class="hud-bar">
+      <div class="hud-stats">
+        <div class="stat-item">
+          <span class="stat-label">得分</span>
+          <span class="stat-value accent" id="statScore">500</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">步数</span>
+          <span class="stat-value" id="statMoves">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">已收牌组</span>
+          <span class="stat-value" id="statRuns">0 / 8</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">用时</span>
+          <span class="stat-value" id="statTime">00:00</span>
+        </div>
+        <div class="stat-item" id="statSeedWrap" style="cursor:pointer;" title="点击输入或复制牌局种子">
+          <span class="stat-label">牌局种子</span>
+          <span class="stat-value" id="statSeed" style="font-size:13px; color:var(--text-muted);">#000000</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="btn" id="btnUndo" title="撤销一步 (Z / Ctrl+Z)">↩ 撤销</button>
+        <button class="btn" id="btnHint" title="AI 战术提示 (H)">💡 提示</button>
+        <button class="btn" id="btnBookmark" style="display:none;" title="记录当前局面为回溯锚点">🔖 锚点</button>
+        <button class="btn" id="btnRestoreMark" style="display:none;" title="一键回溯到上次记录的锚点">⏪ 回锚点</button>
+        <button class="btn" id="btnReplay" title="使用相同牌序重玩本局 (R)">🔁 重玩</button>
+        <button class="btn btn-accent" id="btnNewDeal" title="发一局新牌 (N)">🎴 新局</button>
+        <button class="btn" id="btnExitFocus" style="display:none;" title="退出专注模式 (Esc)">✕ 退出专注</button>
+      </div>
+    </section>
+
+    <!-- 地狱模式专属条：厄运槽 + 主动技能 -->
+    <section class="inferno-strip" id="infernoStrip">
+      <div class="doom-meter-wrap">
+        <span class="doom-label" id="doomLabel">☠️ 厄运槽 0/8</span>
+        <div class="doom-track"><div class="doom-fill" id="doomFill"></div></div>
+        <span class="doom-hint" id="doomHint">翻开暗牌或同花色接龙可清零</span>
+      </div>
+      <div class="inferno-skills">
+        <button class="btn-skill" id="btnFlash" title="照亮全部迷雾牌 3.5 秒 (快捷键 F)">🔦 洞察照明</button>
+        <button class="btn-skill" id="btnScissor" title="剪断一张被蛛网封印的牌 (快捷键 S)">✂️ 剪网 ×2</button>
+        <span class="rule-tag" id="infernoUndoBadge" style="border-color:rgba(251,113,133,0.4);color:#fda4af;">剩余撤销: 5</span>
+      </div>
+    </section>
+
+    <!-- 战术提示 / 死局预警横幅 -->
+    <div class="coach-banner" id="coachBanner">
+      <span id="coachText"></span>
+      <button class="btn" id="btnCoachClose" style="padding:3px 8px;font-size:11px;">知道了</button>
+    </div>
+
+    <!-- 主牌桌 -->
+    <main class="table-stage" id="tableStage">
+      <div class="table-top-row">
+        <div class="foundations-area" id="foundationsArea" aria-label="已完成牌组回收区"></div>
+
+        <div class="table-center-cta">
+          <button class="btn btn-accent" id="btnAutoComplete" style="display:none;">⚡ 一键自动收牌</button>
+        </div>
+
+        <div class="stock-area">
+          <div class="stock-meta" id="stockMeta">
+            <div>发牌堆</div>
+            <strong>剩余 5 轮</strong>
+          </div>
+          <div class="stock-pile" id="stockPile" title="点击发新一轮牌 (快捷键 D)"></div>
+        </div>
+      </div>
+
+      <div class="tableau-scroll" id="tableauScroll">
+        <div class="tableau-grid cols-10" id="tableauGrid"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+
+  <!-- 规则与变体百科弹窗 -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📖 蜘蛛纸牌工坊 · 玩法与变体百科</h2>
+        <button class="btn" data-close-modal="guideModal">✕ 关闭</button>
+      </div>
+      <div class="modal-body">
+        <h3>1. 四大核心模式</h3>
+        <ul>
+          <li><strong>🕷️ 原版蜘蛛（Classic）</strong>：忠实还原 Windows 经典规则。2 副牌 104 张、10 列牌桌，支持 1/2/4 花色；任意花色可降序叠放，但<strong>仅同花色连续降序序列</strong>可整体拖动；有空列时不可发牌；初始 500 分，每步 -1，收齐一组 K→A 得 +100 分。</li>
+          <li><strong>✨ 优化版蜘蛛（Optimized）</strong>：为现代爽快体验全面进化。内置<strong>优选开局发牌器</strong>（从 24 组候选洗牌中择优，保留纯正 104 张公平牌库）、<strong>AI 战术教练提示</strong>（带中文策略理由）、<strong>单点智能快移</strong>、<strong>宽松发牌开关</strong>（允许空列发牌）、<strong>局面锚点书签</strong>、<strong>同花色连龙高亮</strong>、<strong>死局预警</strong>与<strong>一键自动收牌</strong>。</li>
+          <li><strong>🔥 地狱版蜘蛛（Inferno）</strong>：不靠无脑死局，用三大高压交互机制构筑策略炼狱（3 档递进）：
+            <ul>
+              <li><strong>🌫️ 记忆迷雾</strong>：非列底明牌在数步后隐入暗雾，可用 <code>🔦 洞察照明</code>（12 秒冷却，快捷键 <code>F</code>）瞬间照亮 3.5 秒。</li>
+              <li><strong>🕸️ 蛛网封印</strong>：部分非 A 牌面被蛛网锁定无法拖动；在其上<strong>接同花色下一张牌</strong>、完成任意一组 <strong>K→A 收牌震碎 2 处蛛网</strong>，或消耗 <code>✂️ 剪网</code>（快捷键 <code>S</code>）均可破解。</li>
+              <li><strong>☠️ 厄运槽压力</strong>：未翻开暗牌且未触发同花色接龙的步数会推高厄运槽；攒满触发毒雾反噬（新增蛛网或强制发牌）。炼狱 III 额外启用<strong>空列仅限 K 填入</strong>、<strong>强制 4 花色</strong>与<strong>仅 1 次撤销</strong>。</li>
+            </ul>
+          </li>
+        </ul>
+
+        <h3>2. 收录的 6 大真实蜘蛛纸牌变体</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>变体名称</th>
+              <th>牌数 / 列数</th>
+              <th>核心特色规则</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>🖤 黑寡妇 (Black Widow)</strong></td>
+              <td>2副(104) / 10列</td>
+              <td>最解压变体：只要数字连续递减，<strong>不同花色也能整束拖动</strong>（收牌仍需同花色 K→A）。</td>
+            </tr>
+            <tr>
+              <td><strong>🦋 狼蛛 (Tarantula)</strong></td>
+              <td>2副(104) / 10列</td>
+              <td>策略平衡变体：<strong>同颜色</strong>（♠+♣ 或 ♥+♦）的递减序列即可整体拖动。</td>
+            </tr>
+            <tr>
+              <td><strong>🕷️ 迷你蜘蛛 (Spiderette)</strong></td>
+              <td>1副(52) / 7列</td>
+              <td>浓缩快节奏版：克朗代克阶梯发牌（1~7 张，余 24 张在牌堆），支持 1/2/4 花色。</td>
+            </tr>
+            <tr>
+              <td><strong>🦂 蝎子纸牌 (Scorpion)</strong></td>
+              <td>1副(52) / 7列</td>
+              <td>育空融合变体：<strong>仅同花色降序接龙</strong>，可拖动<strong>任意明牌及其下方全部牌</strong>（无论是否有序），<strong>空列仅限 K</strong>，3 张备用牌随时发至前 3 列。</td>
+            </tr>
+            <tr>
+              <td><strong>🐝 黄蜂纸牌 (Wasp)</strong></td>
+              <td>1副(52) / 7列</td>
+              <td>蝎子友好变体：规则同蝎子，但<strong>空列可放入任意牌/牌组</strong>，胜率大幅提升。</td>
+            </tr>
+            <tr>
+              <td><strong>👁️ 莫普夫人 (Mrs. Mop)</strong></td>
+              <td>2副(104) / 13列</td>
+              <td>纯硬核明牌博弈：13 列 × 8 张<strong>全明牌开局、无发牌堆</strong>，零运气成分纯拼规划。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>3. 快捷键一览</h3>
+        <p>
+          <code>Z</code> / <code>Ctrl+Z</code> 撤销 · <code>H</code> 战术提示 · <code>D</code> 发牌 ·
+          <code>F</code> 地狱洞察照明 · <code>S</code> 地狱剪网 · <code>R</code> 重玩本局 ·
+          <code>N</code> 新局 · <code>Esc</code> 退出专注 / 关闭弹窗
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-accent" data-close-modal="guideModal">开始打牌</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 牌局种子弹窗 -->
+  <div class="modal-backdrop" id="seedModal">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h2>🎲 牌局种子与战绩</h2>
+        <button class="btn" data-close-modal="seedModal">✕ 关闭</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top:0;">相同模式 + 相同难度/变体 + 相同种子号，将生成完全一致的初始牌局，方便与好友挑战同一副牌。</p>
+        <div class="seed-input-row">
+          <input type="number" id="seedInput" placeholder="输入正整数种子号" min="1" max="999999999" />
+          <button class="btn btn-accent" id="btnApplySeed">加载种子</button>
+        </div>
+        <div id="recordsSummary" style="margin-top:12px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCopySeed">📋 复制当前种子</button>
+        <button class="btn" data-close-modal="seedModal">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 胜利结算弹窗 -->
+  <div class="modal-backdrop" id="winModal">
+    <div class="modal-card" style="max-width:480px; text-align:center;">
+      <div style="font-size:46px; line-height:1.1; margin-bottom:6px;">🏆</div>
+      <h2 id="winTitle" style="margin:0; font-size:22px;">恭喜通关！</h2>
+      <p id="winSubtitle" style="margin:6px 0 0; color:var(--text-muted); font-size:13.5px;"></p>
+      <div class="win-grid" id="winStatsGrid"></div>
+      <div class="modal-footer" style="justify-content:center;">
+        <button class="btn" id="btnWinReplay">🔁 重玩本局</button>
+        <button class="btn btn-accent" id="btnWinNext">🎴 再来一局</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. 常量、工具与种子 PRNG (Mulberry32)
+       ========================================================================= */
+    const SUITS = ['S', 'H', 'D', 'C'];
+    const SUIT_SYMBOL = { S: '♠', H: '♥', D: '♦', C: '♣' };
+    const SUIT_COLOR = { S: 'black', C: 'black', H: 'red', D: 'red' };
+    const SUIT_NAME = { S: '黑桃', H: '红桃', D: '方块', C: '梅花' };
+    const RANK_LABEL = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    const ROYAL_LABEL = { 1: 'ACE', 11: 'JACK', 12: 'QUEEN', 13: 'KING' };
+
+    const STORAGE_STATE_KEY = 'spider_studio_state_v1';
+    const STORAGE_PREF_KEY = 'spider_studio_prefs_v1';
+    const STORAGE_REC_KEY = 'spider_studio_records_v1';
+
+    function mulberry32(seed) {
+      let a = (seed >>> 0) || 1;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function randomSeed() {
+      return Math.floor(100000 + Math.random() * 899999);
+    }
+
+    function formatTime(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    /* =========================================================================
+       2. 变体与地狱档位配置定义
+       ========================================================================= */
+    const INFERNO_TIERS = {
+      tier1: {
+        id: 'tier1',
+        name: '炼狱 I · 迷雾初现',
+        defaultSuits: 2,
+        allowedSuits: [2, 4],
+        fogAfterMoves: 5,
+        initWebs: 2,
+        dealWebs: 2,
+        scissors: 2,
+        doomMax: 8,
+        undoMax: 5,
+        emptyKingOnly: false,
+        doomForceDeal: false,
+      },
+      tier2: {
+        id: 'tier2',
+        name: '炼狱 II · 蛛网封锁',
+        defaultSuits: 4,
+        allowedSuits: [2, 4],
+        fogAfterMoves: 3,
+        initWebs: 3,
+        dealWebs: 3,
+        scissors: 1,
+        doomMax: 6,
+        undoMax: 3,
+        emptyKingOnly: false,
+        doomForceDeal: true,
+      },
+      tier3: {
+        id: 'tier3',
+        name: '炼狱 III · 深渊终局',
+        defaultSuits: 4,
+        allowedSuits: [4],
+        fogAfterMoves: 2,
+        initWebs: 4,
+        dealWebs: 3,
+        scissors: 0,
+        doomMax: 5,
+        undoMax: 1,
+        emptyKingOnly: true,
+        doomForceDeal: true,
+      },
+    };
+
+    const VARIANTS = {
+      black_widow: {
+        id: 'black_widow',
+        icon: '🖤',
+        name: '黑寡妇',
+        en: 'Black Widow',
+        decks: 2,
+        cols: 10,
+        allowedSuits: [2, 4],
+        defaultSuits: 4,
+        moveRule: 'any_desc',
+        dropRule: 'any_desc',
+        emptyRule: 'any',
+        dealRule: 'classic',
+        layout: 'spider10',
+        tags: ['2副牌 10列', '混花色顺子可整束拖', '同花色 K→A 收牌'],
+      },
+      tarantula: {
+        id: 'tarantula',
+        icon: '🦋',
+        name: '狼蛛',
+        en: 'Tarantula',
+        decks: 2,
+        cols: 10,
+        allowedSuits: [4],
+        defaultSuits: 4,
+        moveRule: 'same_color',
+        dropRule: 'any_desc',
+        emptyRule: 'any',
+        dealRule: 'classic',
+        layout: 'spider10',
+        tags: ['2副牌 10列', '同颜色(♠♣/♥♦)可整束拖', '同花色 K→A 收牌'],
+      },
+      spiderette: {
+        id: 'spiderette',
+        icon: '🕷️',
+        name: '迷你蜘蛛',
+        en: 'Spiderette',
+        decks: 1,
+        cols: 7,
+        allowedSuits: [1, 2, 4],
+        defaultSuits: 2,
+        moveRule: 'same_suit',
+        dropRule: 'any_desc',
+        emptyRule: 'any',
+        dealRule: 'relaxed_tail',
+        layout: 'klondike7',
+        tags: ['1副牌 7列阶梯', '快节奏浓缩局', '集齐 4 组 K→A'],
+      },
+      scorpion: {
+        id: 'scorpion',
+        icon: '🦂',
+        name: '蝎子纸牌',
+        en: 'Scorpion',
+        decks: 1,
+        cols: 7,
+        allowedSuits: [4],
+        defaultSuits: 4,
+        moveRule: 'yukon',
+        dropRule: 'same_suit',
+        emptyRule: 'king_only',
+        dealRule: 'reserve3',
+        layout: 'scorpion7',
+        tags: ['1副牌 7列+3备用', '育空整束拖动', '同花色接龙 · 空列仅K'],
+      },
+      wasp: {
+        id: 'wasp',
+        icon: '🐝',
+        name: '黄蜂纸牌',
+        en: 'Wasp',
+        decks: 1,
+        cols: 7,
+        allowedSuits: [4],
+        defaultSuits: 4,
+        moveRule: 'yukon',
+        dropRule: 'same_suit',
+        emptyRule: 'any',
+        dealRule: 'reserve3',
+        layout: 'scorpion7',
+        tags: ['1副牌 7列+3备用', '育空整束拖动', '空列可放任意牌'],
+      },
+      mrs_mop: {
+        id: 'mrs_mop',
+        icon: '👁️',
+        name: '莫普夫人',
+        en: 'Mrs. Mop',
+        decks: 2,
+        cols: 13,
+        allowedSuits: [2, 4],
+        defaultSuits: 4,
+        moveRule: 'same_suit',
+        dropRule: 'any_desc',
+        emptyRule: 'any',
+        dealRule: 'none',
+        layout: 'mrsmop13',
+        tags: ['2副牌 13列×8张', '全明牌零发牌堆', '纯信息博弈'],
+      },
+    };
+
+    /* =========================================================================
+       3. Web Audio 合成纸牌音效引擎（零外部音频）
+       ========================================================================= */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      ensure() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+      playNoise(duration = 0.055, freq = 1400, gainPeak = 0.09) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const len = Math.floor(ctx.sampleRate * duration);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = freq;
+        filter.Q.value = 1.2;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(gainPeak, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        src.connect(filter).connect(gain).connect(ctx.destination);
+        src.start();
+      }
+      playTone(freq, duration = 0.12, type = 'triangle', gainPeak = 0.08, delay = 0) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const t0 = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.linearRampToValueAtTime(gainPeak, t0 + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + duration + 0.02);
+      }
+      cardSlide() { this.playNoise(0.055, 1650, 0.085); this.playTone(320, 0.045, 'sine', 0.035); }
+      cardFlip() { this.playNoise(0.04, 2400, 0.06); this.playTone(540, 0.06, 'triangle', 0.04); }
+      dealRow() {
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => this.playNoise(0.04, 1500 + i * 160, 0.055), i * 32);
+        }
+      }
+      error() { this.playTone(170, 0.11, 'sawtooth', 0.055); this.playTone(135, 0.13, 'sawtooth', 0.05, 0.06); }
+      shatter() {
+        [880, 1175, 1568].forEach((f, idx) => this.playTone(f, 0.14, 'triangle', 0.07, idx * 0.04));
+      }
+      flash() { this.playTone(440, 0.18, 'sine', 0.07); this.playTone(880, 0.25, 'sine', 0.06, 0.05); }
+      doom() { this.playTone(120, 0.26, 'sawtooth', 0.09); this.playTone(92, 0.32, 'sawtooth', 0.08, 0.1); }
+      runClear() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => this.playTone(f, 0.22, 'triangle', 0.085, idx * 0.06));
+      }
+      victory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568];
+        notes.forEach((f, idx) => this.playTone(f, 0.32, 'triangle', 0.09, idx * 0.08));
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    /* =========================================================================
+       4. 粒子特效画布（收牌烟花 / 破网火花 / 胜利彩屑）
+       ========================================================================= */
+    const fxCanvas = document.getElementById('fxCanvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let particles = [];
+    let fxRaf = null;
+
+    function resizeFx() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fxCanvas.width = Math.floor(window.innerWidth * dpr);
+      fxCanvas.height = Math.floor(window.innerHeight * dpr);
+      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeFx();
+    window.addEventListener('resize', resizeFx);
+
+    function spawnBurst(x, y, count = 26, palette = ['#fde047', '#34d399', '#38bdf8', '#fb7185']) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const spd = 2.2 + Math.random() * 5.6;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 2.2,
+          size: 3 + Math.random() * 4.5,
+          color: palette[i % palette.length],
+          alpha: 1,
+          decay: 0.016 + Math.random() * 0.016,
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 0.2,
+        });
+      }
+      if (!fxRaf) fxRaf = requestAnimationFrame(tickFx);
+    }
+
+    function tickFx() {
+      fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      particles = particles.filter((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.16;
+        p.rot += p.vrot;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) return false;
+        fxCtx.save();
+        fxCtx.globalAlpha = p.alpha;
+        fxCtx.translate(p.x, p.y);
+        fxCtx.rotate(p.rot);
+        fxCtx.fillStyle = p.color;
+        fxCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        fxCtx.restore();
+        return true;
+      });
+      if (particles.length > 0) {
+        fxRaf = requestAnimationFrame(tickFx);
+      } else {
+        fxRaf = null;
+      }
+    }
+
+    /* =========================================================================
+       5. 应用偏好、战绩与核心游戏状态
+       ========================================================================= */
+    const defaultPrefs = {
+      fourColor: false,
+      smartClick: true,
+      sound: true,
+      relaxedDeal: true, // 优化版默认开启宽松发牌
+      classicSuits: 1,
+      optimizedSuits: 2,
+      infernoTier: 'tier1',
+      infernoSuits: 2,
+      variantId: 'black_widow',
+      variantSuits: {
+        black_widow: 4,
+        tarantula: 4,
+        spiderette: 2,
+        scorpion: 4,
+        wasp: 4,
+        mrs_mop: 4,
+      },
+    };
+
+    let prefs = loadJSON(STORAGE_PREF_KEY, defaultPrefs);
+    prefs = Object.assign({}, defaultPrefs, prefs, {
+      variantSuits: Object.assign({}, defaultPrefs.variantSuits, prefs.variantSuits || {}),
+    });
+    sfx.enabled = prefs.sound;
+
+    let records = loadJSON(STORAGE_REC_KEY, {});
+    let savedBoards = loadJSON(STORAGE_STATE_KEY, {});
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : deepClone(fallback);
+      } catch {
+        return deepClone(fallback);
+      }
+    }
+
+    function savePrefs() {
+      try { localStorage.setItem(STORAGE_PREF_KEY, JSON.stringify(prefs)); } catch {}
+    }
+
+    function saveRecords() {
+      try { localStorage.setItem(STORAGE_REC_KEY, JSON.stringify(records)); } catch {}
+    }
+
+    let state = null;
+    let selected = null;       // { col, index }
+    let hintVisual = null;     // { fromCol, fromIndex, toCol }
+    let scissorArmed = false;
+    let flashActiveUntil = 0;
+    let flashCooldownUntil = 0;
+    let autoCompleting = false;
+    let lastRestartClickTs = 0;
+    let flippedCardIds = new Set();
+
+    // 高精度单调计时器（切后台自动暂停）
+    let timerRunning = false;
+    let timerLastPerf = 0;
+
+    function getBoardKey(mode = state?.mode) {
+      if (mode === 'classic') return `classic_${prefs.classicSuits}`;
+      if (mode === 'optimized') return `optimized_${prefs.optimizedSuits}`;
+      if (mode === 'inferno') return `inferno_${prefs.infernoTier}_${prefs.infernoSuits}`;
+      const vid = prefs.variantId;
+      return `variants_${vid}_${prefs.variantSuits[vid] || VARIANTS[vid].defaultSuits}`;
+    }
+
+    function getCurrentRules(mode = state.mode) {
+      if (mode === 'classic') {
+        return {
+          mode: 'classic',
+          cols: 10,
+          decks: 2,
+          suitsCount: prefs.classicSuits,
+          targetRuns: 8,
+          moveRule: 'same_suit',
+          dropRule: 'any_desc',
+          emptyRule: 'any',
+          dealRule: 'classic',
+          layout: 'spider10',
+          allowHint: true,
+          allowBookmark: false,
+          inferno: null,
+        };
+      }
+      if (mode === 'optimized') {
+        return {
+          mode: 'optimized',
+          cols: 10,
+          decks: 2,
+          suitsCount: prefs.optimizedSuits,
+          targetRuns: 8,
+          moveRule: 'same_suit',
+          dropRule: 'any_desc',
+          emptyRule: 'any',
+          dealRule: prefs.relaxedDeal ? 'relaxed' : 'classic',
+          layout: 'spider10',
+          allowHint: true,
+          allowBookmark: true,
+          inferno: null,
+        };
+      }
+      if (mode === 'inferno') {
+        const tier = INFERNO_TIERS[prefs.infernoTier] || INFERNO_TIERS.tier1;
+        const sc = tier.allowedSuits.includes(prefs.infernoSuits) ? prefs.infernoSuits : tier.defaultSuits;
+        return {
+          mode: 'inferno',
+          cols: 10,
+          decks: 2,
+          suitsCount: sc,
+          targetRuns: 8,
+          moveRule: 'same_suit',
+          dropRule: 'any_desc',
+          emptyRule: tier.emptyKingOnly ? 'king_only' : 'any',
+          dealRule: 'classic',
+          layout: 'spider10',
+          allowHint: false,
+          allowBookmark: false,
+          inferno: tier,
+        };
+      }
+      const v = VARIANTS[prefs.variantId] || VARIANTS.black_widow;
+      const sc = v.allowedSuits.includes(prefs.variantSuits[v.id]) ? prefs.variantSuits[v.id] : v.defaultSuits;
+      return {
+        mode: 'variants',
+        variant: v,
+        cols: v.cols,
+        decks: v.decks,
+        suitsCount: sc,
+        targetRuns: v.decks * 4,
+        moveRule: v.moveRule,
+        dropRule: v.dropRule,
+        emptyRule: v.emptyRule,
+        dealRule: v.dealRule,
+        layout: v.layout,
+        allowHint: true,
+        allowBookmark: true,
+        inferno: null,
+      };
+    }
+
+    /* =========================================================================
+       6. 牌组构建与可解优选发牌引擎
+       ========================================================================= */
+    function buildDeck(decks, suitsCount) {
+      const suitPool = suitsCount === 1 ? ['S'] : suitsCount === 2 ? ['S', 'H'] : ['S', 'H', 'D', 'C'];
+      const totalSuitSets = decks * 4; // 8 sets for 2 decks, 4 sets for 1 deck
+      const cards = [];
+      let id = 1;
+      for (let sIdx = 0; sIdx < totalSuitSets; sIdx++) {
+        const suit = suitPool[sIdx % suitPool.length];
+        for (let rank = 1; rank <= 13; rank++) {
+          cards.push({
+            id: id++,
+            suit,
+            rank,
+            faceUp: false,
+            revealedAtMove: 0,
+            webbed: false,
+          });
+        }
+      }
+      return cards;
+    }
+
+    function shuffleWithRng(arr, rng) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function dealLayout(deck, rules) {
+      const cols = Array.from({ length: rules.cols }, () => []);
+      let cursor = 0;
+
+      if (rules.layout === 'spider10') {
+        for (let c = 0; c < 10; c++) {
+          const count = c < 4 ? 6 : 5;
+          for (let r = 0; r < count; r++) {
+            const card = Object.assign({}, deck[cursor++]);
+            card.faceUp = (r === count - 1);
+            card.revealedAtMove = 0;
+            cols[c].push(card);
+          }
+        }
+      } else if (rules.layout === 'klondike7') {
+        for (let c = 0; c < 7; c++) {
+          const count = c + 1;
+          for (let r = 0; r < count; r++) {
+            const card = Object.assign({}, deck[cursor++]);
+            card.faceUp = (r === count - 1);
+            card.revealedAtMove = 0;
+            cols[c].push(card);
+          }
+        }
+      } else if (rules.layout === 'scorpion7') {
+        for (let c = 0; c < 7; c++) {
+          for (let r = 0; r < 7; r++) {
+            const card = Object.assign({}, deck[cursor++]);
+            card.faceUp = (c >= 4 || r >= 3);
+            card.revealedAtMove = 0;
+            cols[c].push(card);
+          }
+        }
+      } else if (rules.layout === 'mrsmop13') {
+        for (let c = 0; c < 13; c++) {
+          for (let r = 0; r < 8; r++) {
+            const card = Object.assign({}, deck[cursor++]);
+            card.faceUp = true;
+            card.revealedAtMove = 0;
+            cols[c].push(card);
+          }
+        }
+      }
+
+      const stock = deck.slice(cursor).map((c) => Object.assign({}, c, { faceUp: false, webbed: false }));
+      return { columns: cols, stock };
+    }
+
+    // 优化版：从 24 组公平洗牌中择优，确保起手流畅、具备高可解性
+    function generateDeal(rules, seed) {
+      const baseDeck = buildDeck(rules.decks, rules.suitsCount);
+      const rng = mulberry32(seed);
+
+      if (rules.mode === 'optimized') {
+        let best = null;
+        let bestScore = -1e9;
+        for (let k = 0; k < 24; k++) {
+          const shuffled = shuffleWithRng(baseDeck, rng);
+          const dealt = dealLayout(shuffled, rules);
+          const tops = dealt.columns.map((col) => col[col.length - 1]);
+          let sc = 0;
+          const rankSet = new Set();
+          for (let i = 0; i < tops.length; i++) {
+            rankSet.add(tops[i].rank);
+            for (let j = 0; j < tops.length; j++) {
+              if (i === j) continue;
+              if (tops[i].rank === tops[j].rank - 1) {
+                sc += tops[i].suit === tops[j].suit ? 14 : 5;
+              }
+            }
+          }
+          // 奖励首排点数多样性与合理起手步数，惩罚过多孤立 A 或 K 扎堆
+          sc += rankSet.size * 4;
+          const aces = tops.filter((c) => c.rank === 1).length;
+          if (aces > 2) sc -= (aces - 2) * 10;
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = dealt;
+          }
+        }
+        return best;
+      }
+
+      const shuffled = shuffleWithRng(baseDeck, rng);
+      const dealt = dealLayout(shuffled, rules);
+
+      // 地狱模式：初始生成蛛网封印（绝不封在 A 上，保证每张网均可被同花色接龙破除）
+      if (rules.inferno) {
+        applyInitialWebs(dealt.columns, rules.inferno.initWebs, rng);
+      }
+
+      return dealt;
+    }
+
+    function applyInitialWebs(columns, count, rng) {
+      const candidates = [];
+      columns.forEach((col, ci) => {
+        const top = col[col.length - 1];
+        if (top && top.faceUp && !top.webbed && top.rank > 1) {
+          candidates.push(top);
+        }
+      });
+      const shuffled = shuffleWithRng(candidates, rng);
+      for (let i = 0; i < Math.min(count, shuffled.length); i++) {
+        shuffled[i].webbed = true;
+      }
+    }
+
+    function spawnWebsOnBoard(count) {
+      const candidates = [];
+      state.columns.forEach((col) => {
+        for (let i = col.length - 1; i >= 0; i--) {
+          const c = col[i];
+          if (c.faceUp && !c.webbed && c.rank > 1) {
+            candidates.push({ card: c, isTop: i === col.length - 1 });
+            if (i === col.length - 1) break;
+          }
+        }
+      });
+      // 优先选择列底明牌，直观且可立刻通过同花色破网
+      candidates.sort((a, b) => (b.isTop ? 1 : 0) - (a.isTop ? 1 : 0) || Math.random() - 0.5);
+      let spawned = 0;
+      for (let i = 0; i < candidates.length && spawned < count; i++) {
+        candidates[i].card.webbed = true;
+        spawned++;
+      }
+      return spawned;
+    }
+
+    /* =========================================================================
+       7. 核心纸牌规则判定引擎（支持全部模式与 6 大变体）
+       ========================================================================= */
+    function isCardFogged(colIdx, cardIdx) {
+      if (!state || state.mode !== 'inferno') return false;
+      const col = state.columns[colIdx];
+      const card = col[cardIdx];
+      if (!card || !card.faceUp) return false;
+      // 列底牌永远可见，避免盲操作；非列底明牌超过阈值步数后入雾
+      if (cardIdx === col.length - 1) return false;
+      const rules = getCurrentRules();
+      const age = state.moves - (card.revealedAtMove || 0);
+      return age >= rules.inferno.fogAfterMoves;
+    }
+
+    function isRunMovable(colIdx, startIdx) {
+      const rules = getCurrentRules();
+      const col = state.columns[colIdx];
+      if (!col || startIdx < 0 || startIdx >= col.length) return false;
+      if (!col[startIdx].faceUp) return false;
+
+      // 地狱模式：序列中任意一张牌带蛛网封印则不可整体移动
+      for (let i = startIdx; i < col.length; i++) {
+        if (!col[i].faceUp) return false;
+        if (col[i].webbed) return false;
+      }
+
+      if (rules.moveRule === 'yukon') {
+        // 蝎子 / 黄蜂：任意明牌均可带动下方所有牌
+        return true;
+      }
+
+      for (let i = startIdx; i < col.length - 1; i++) {
+        const cur = col[i];
+        const next = col[i + 1];
+        if (cur.rank !== next.rank + 1) return false;
+        if (rules.moveRule === 'same_suit' && cur.suit !== next.suit) return false;
+        if (rules.moveRule === 'same_color' && SUIT_COLOR[cur.suit] !== SUIT_COLOR[next.suit]) return false;
+      }
+      return true;
+    }
+
+    function canDropOnColumn(fromColIdx, startIdx, toColIdx) {
+      if (fromColIdx === toColIdx) return false;
+      if (!isRunMovable(fromColIdx, startIdx)) return false;
+
+      const rules = getCurrentRules();
+      const movingLead = state.columns[fromColIdx][startIdx];
+      const destCol = state.columns[toColIdx];
+
+      if (destCol.length === 0) {
+        if (rules.emptyRule === 'king_only') {
+          return movingLead.rank === 13;
+        }
+        return true;
+      }
+
+      const destTop = destCol[destCol.length - 1];
+      if (!destTop.faceUp) return false;
+      if (destTop.rank !== movingLead.rank + 1) return false;
+      if (rules.dropRule === 'same_suit' && destTop.suit !== movingLead.suit) return false;
+      return true;
+    }
+
+    function isSameSuitChainStart(colIdx, idx) {
+      const col = state.columns[colIdx];
+      if (!col || !col[idx] || !col[idx].faceUp) return false;
+      if (idx === col.length - 1) return false;
+      return isRunMovable(colIdx, idx);
+    }
+
+    function canDealStock() {
+      if (!state || state.won || state.stock.length === 0) return { ok: false, reason: '发牌堆已空' };
+      const rules = getCurrentRules();
+      if (rules.dealRule === 'none') return { ok: false, reason: '本变体无发牌堆' };
+      if (rules.dealRule === 'reserve3' || rules.dealRule === 'relaxed') return { ok: true };
+
+      const totalTableau = state.columns.reduce((sum, c) => sum + c.length, 0);
+      const hasEmpty = state.columns.some((c) => c.length === 0);
+      if (rules.dealRule === 'relaxed_tail' && state.stock.length < rules.cols) {
+        return { ok: true };
+      }
+      if (hasEmpty && totalTableau >= rules.cols) {
+        return { ok: false, reason: '经典规则要求所有空列填满后方可发牌' };
+      }
+      return { ok: true };
+    }
+
+    /* =========================================================================
+       8. 游戏动作执行：移动、收牌、发牌、撤销、锚点、地狱技能
+       ========================================================================= */
+    function pushSnapshot() {
+      const snap = {
+        columns: deepClone(state.columns),
+        stock: deepClone(state.stock),
+        foundations: deepClone(state.foundations),
+        score: state.score,
+        moves: state.moves,
+        doom: state.doom,
+        scissorsLeft: state.scissorsLeft,
+      };
+      state.history.push(snap);
+      if (state.history.length > 60) state.history.shift();
+    }
+
+    function executeMove(fromColIdx, startIdx, toColIdx, opts = {}) {
+      if (!canDropOnColumn(fromColIdx, startIdx, toColIdx)) return false;
+
+      clearSelectionAndHint();
+      pushSnapshot();
+
+      const fromCol = state.columns[fromColIdx];
+      const toCol = state.columns[toColIdx];
+      const destTopBefore = toCol.length > 0 ? toCol[toCol.length - 1] : null;
+
+      const movingCards = fromCol.splice(startIdx);
+      const lead = movingCards[0];
+      const sameSuitLink = Boolean(destTopBefore && destTopBefore.suit === lead.suit && destTopBefore.rank === lead.rank + 1);
+
+      let webShattered = 0;
+      // 地狱模式：同花色接龙直接震碎目标牌上的蛛网封印！
+      if (state.mode === 'inferno' && destTopBefore && destTopBefore.webbed && sameSuitLink) {
+        destTopBefore.webbed = false;
+        webShattered++;
+      }
+
+      toCol.push(...movingCards);
+      state.moves += 1;
+      state.score = Math.max(0, state.score - 1);
+
+      // 更新移动牌的活跃时间（避免刚操作的牌马上入雾）
+      movingCards.forEach((c) => { c.revealedAtMove = state.moves; });
+
+      // 若原列露出暗牌，自动翻开
+      let revealedNew = false;
+      flippedCardIds.clear();
+      if (fromCol.length > 0 && !fromCol[fromCol.length - 1].faceUp) {
+        const revealed = fromCol[fromCol.length - 1];
+        revealed.faceUp = true;
+        revealed.revealedAtMove = state.moves;
+        flippedCardIds.add(revealed.id);
+        revealedNew = true;
+        if (state.mode === 'optimized') state.score += 5;
+      }
+
+      if (webShattered > 0) {
+        sfx.shatter();
+        showToast('💥 同花色接龙震碎蛛网封印！');
+      } else if (revealedNew) {
+        sfx.cardFlip();
+      } else {
+        sfx.cardSlide();
+      }
+
+      // 检查是否完成 K → A 同花色整套序列
+      const clearedRuns = checkCompletedRuns();
+
+      // 地狱模式厄运槽结算
+      if (state.mode === 'inferno' && !state.won) {
+        handleInfernoAfterMove({ revealedNew, sameSuitLink, clearedRuns, webShattered });
+      }
+
+      startTimerIfNeeded();
+      saveCurrentBoard();
+      renderAll();
+
+      if (!opts.silentCheck && !state.won) {
+        checkBoardHealthAndAutoComplete();
+      }
+      return true;
+    }
+
+    function checkCompletedRuns() {
+      let clearedCount = 0;
+      let keepChecking = true;
+
+      while (keepChecking) {
+        keepChecking = false;
+        for (let c = 0; c < state.columns.length; c++) {
+          const col = state.columns[c];
+          if (col.length < 13) continue;
+          const tailStart = col.length - 13;
+          const suit = col[tailStart].suit;
+          let valid = true;
+          for (let k = 0; k < 13; k++) {
+            const card = col[tailStart + k];
+            if (!card.faceUp || card.suit !== suit || card.rank !== 13 - k) {
+              valid = false;
+              break;
+            }
+          }
+          if (valid) {
+            col.splice(tailStart, 13);
+            state.foundations.push(suit);
+            state.score += 100;
+            clearedCount++;
+            keepChecking = true;
+
+            // 若收牌后露出暗牌，立即翻开
+            if (col.length > 0 && !col[col.length - 1].faceUp) {
+              const rev = col[col.length - 1];
+              rev.faceUp = true;
+              rev.revealedAtMove = state.moves;
+              flippedCardIds.add(rev.id);
+            }
+
+            // 地狱模式：每收齐 1 组 K→A，冲击波震碎全盘最多 2 处蛛网！
+            if (state.mode === 'inferno') {
+              let broken = 0;
+              state.columns.forEach((cc) => {
+                cc.forEach((cd) => {
+                  if (cd.webbed && broken < 2) {
+                    cd.webbed = false;
+                    broken++;
+                  }
+                });
+              });
+              if (broken > 0) {
+                showToast(`🔥 集齐 ${SUIT_SYMBOL[suit]} K→A！冲击波震碎 ${broken} 处蛛网！`);
+              }
+            }
+          }
+        }
+      }
+
+      if (clearedCount > 0) {
+        sfx.runClear();
+        const rect = document.getElementById('foundationsArea').getBoundingClientRect();
+        spawnBurst(rect.left + Math.min(rect.width, 260), rect.top + 36, 34);
+        if (state.mode !== 'inferno') {
+          showToast(`✨ 收齐 ${clearedCount} 组同花色 K→A！+${clearedCount * 100} 分`);
+        }
+      }
+
+      const rules = getCurrentRules();
+      if (state.foundations.length >= rules.targetRuns) {
+        handleVictory();
+      }
+      return clearedCount;
+    }
+
+    function handleInfernoAfterMove({ revealedNew, sameSuitLink, clearedRuns, webShattered }) {
+      const tier = getCurrentRules().inferno;
+      if (revealedNew || sameSuitLink || clearedRuns > 0 || webShattered > 0) {
+        state.doom = 0;
+        return;
+      }
+      state.doom += 1;
+      if (state.doom >= tier.doomMax) {
+        state.doom = 0;
+        sfx.doom();
+        triggerTableShake();
+
+        // 反噬效果：炼狱 II/III 优先强制发牌（若满足条件），否则新增蛛网封印
+        const canForce = tier.doomForceDeal && state.stock.length > 0 && canDealStock().ok;
+        if (canForce) {
+          dealFromStock(true);
+          showToast('☠️ 厄运槽满！毒雾反噬触发强制发牌！');
+        } else {
+          const added = spawnWebsOnBoard(tier.id === 'tier1' ? 1 : 2);
+          state.score = Math.max(0, state.score - 25);
+          showToast(added > 0 ? `☠️ 厄运反噬！${added} 张牌被蛛网封印 (-25分)` : '☠️ 厄运反噬！得分 -25');
+        }
+      }
+    }
+
+    function dealFromStock(forcedByDoom = false) {
+      const check = canDealStock();
+      if (!check.ok) {
+        sfx.error();
+        showToast('⚠️ ' + check.reason);
+        return false;
+      }
+
+      clearSelectionAndHint();
+      if (!forcedByDoom) pushSnapshot();
+
+      const rules = getCurrentRules();
+      const dealCount = rules.dealRule === 'reserve3'
+        ? Math.min(3, state.stock.length)
+        : Math.min(rules.cols, state.stock.length);
+
+      flippedCardIds.clear();
+      const newlyDealt = [];
+      for (let c = 0; c < dealCount; c++) {
+        const card = state.stock.pop();
+        if (!card) break;
+        card.faceUp = true;
+        card.revealedAtMove = state.moves;
+        card.webbed = false;
+        state.columns[c].push(card);
+        flippedCardIds.add(card.id);
+        newlyDealt.push(card);
+      }
+
+      // 地狱模式发牌附带新蛛网（非 A）
+      if (state.mode === 'inferno') {
+        const eligible = newlyDealt.filter((c) => c.rank > 1);
+        for (let i = eligible.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [eligible[i], eligible[j]] = [eligible[j], eligible[i]];
+        }
+        const webCount = Math.min(rules.inferno.dealWebs, eligible.length);
+        for (let i = 0; i < webCount; i++) eligible[i].webbed = true;
+      }
+
+      sfx.dealRow();
+      checkCompletedRuns();
+      startTimerIfNeeded();
+      saveCurrentBoard();
+      renderAll();
+      if (!state.won) checkBoardHealthAndAutoComplete();
+      return true;
+    }
+
+    function undoMove() {
+      if (!state || state.won || state.history.length === 0) {
+        sfx.error();
+        return;
+      }
+      if (state.mode === 'inferno') {
+        if (state.undosLeft <= 0) {
+          sfx.error();
+          showToast('🔥 本档炼狱撤销次数已耗尽！');
+          return;
+        }
+        state.undosLeft -= 1;
+      }
+
+      clearSelectionAndHint();
+      const prev = state.history.pop();
+      state.columns = prev.columns;
+      state.stock = prev.stock;
+      state.foundations = prev.foundations;
+      state.score = prev.score;
+      state.moves = prev.moves;
+      state.doom = prev.doom;
+      state.scissorsLeft = prev.scissorsLeft;
+
+      sfx.cardSlide();
+      saveCurrentBoard();
+      renderAll();
+    }
+
+    function saveBookmark() {
+      if (!state || state.won) return;
+      state.bookmark = {
+        columns: deepClone(state.columns),
+        stock: deepClone(state.stock),
+        foundations: deepClone(state.foundations),
+        score: state.score,
+        moves: state.moves,
+      };
+      saveCurrentBoard();
+      renderHud();
+      showToast(`🔖 已记录局面锚点（第 ${state.moves} 步）`);
+    }
+
+    function restoreBookmark() {
+      if (!state || !state.bookmark) return;
+      clearSelectionAndHint();
+      pushSnapshot();
+      const b = deepClone(state.bookmark);
+      state.columns = b.columns;
+      state.stock = b.stock;
+      state.foundations = b.foundations;
+      state.score = b.score;
+      state.moves = b.moves;
+      sfx.cardFlip();
+      saveCurrentBoard();
+      renderAll();
+      showToast(`⏪ 已回溯至锚点（第 ${state.moves} 步）`);
+    }
+
+    /* =========================================================================
+       9. AI 战术教练提示 & 单点智能快移算法
+       ========================================================================= */
+    function evaluateMove(fromColIdx, startIdx, toColIdx) {
+      const fromCol = state.columns[fromColIdx];
+      const toCol = state.columns[toColIdx];
+      const moving = fromCol.slice(startIdx);
+      const lead = moving[0];
+      const prevCard = startIdx > 0 ? fromCol[startIdx - 1] : null;
+      const destTop = toCol.length > 0 ? toCol[toCol.length - 1] : null;
+
+      let score = 0;
+      let reason = '';
+
+      // 避免把整列挪到空列的无意义空转
+      if (startIdx === 0 && toCol.length === 0) {
+        return { score: -999, reason: '' };
+      }
+
+      // 避免把原本已经贴合的同花色长龙生硬拆开去贴另一张同点数牌
+      const alreadySameSuitParent = prevCard && prevCard.faceUp && prevCard.suit === lead.suit && prevCard.rank === lead.rank + 1;
+      const alreadyDescParent = prevCard && prevCard.faceUp && prevCard.rank === lead.rank + 1;
+
+      if (destTop) {
+        const sameSuitTarget = destTop.suit === lead.suit;
+        if (sameSuitTarget) {
+          // 计算目标列已有的同花色连龙长度
+          let destChainLen = 1;
+          for (let k = toCol.length - 2; k >= 0; k--) {
+            if (toCol[k].faceUp && toCol[k].suit === destTop.suit && toCol[k].rank === toCol[k + 1].rank + 1) {
+              destChainLen++;
+            } else break;
+          }
+          if (alreadySameSuitParent) {
+            // 如果已经在同花色连龙中，仅当目标连龙更长或拆完能翻牌/成套才值得移
+            let srcChainLen = 0;
+            for (let k = startIdx - 1; k >= 0; k--) {
+              if (fromCol[k].faceUp && fromCol[k].suit === lead.suit && fromCol[k].rank === fromCol[k + 1].rank + 1) {
+                srcChainLen++;
+              } else break;
+            }
+            if (destChainLen <= srcChainLen) return { score: -500, reason: '' };
+          }
+          score += 70 + destChainLen * 10 + moving.length * 4;
+          reason = `将 ${SUIT_SYMBOL[lead.suit]}${RANK_LABEL[lead.rank]} 接入同花色连龙（${SUIT_SYMBOL[destTop.suit]}${RANK_LABEL[destTop.rank]}）`;
+          if (destChainLen + moving.length >= 13) {
+            score += 200;
+            reason = `一举收齐 ${SUIT_SYMBOL[lead.suit]} K→A 完整序列！`;
+          }
+        } else {
+          if (alreadySameSuitParent) {
+            score -= 65; // 尽量不拆纯同花色去贴杂花色
+          } else if (alreadyDescParent && !prevCard.faceUp === false) {
+            // 从一张杂花色移到另一张杂花色，仅在能翻开暗牌或腾空列时给正分
+            score -= 22;
+          } else {
+            score += 18;
+          }
+          reason = `将 ${SUIT_SYMBOL[lead.suit]}${RANK_LABEL[lead.rank]} 暂放至 ${SUIT_SYMBOL[destTop.suit]}${RANK_LABEL[destTop.rank]} 下方`;
+        }
+      } else {
+        // 移入空列
+        if (alreadySameSuitParent) score -= 45;
+        if (lead.rank === 13) {
+          score += 36;
+          reason = `将 ${SUIT_SYMBOL[lead.suit]}K 移入空列建立主干`;
+        } else {
+          score += 14;
+          reason = `利用空列中转 ${SUIT_SYMBOL[lead.suit]}${RANK_LABEL[lead.rank]}`;
+        }
+      }
+
+      // 翻开暗牌极大加分
+      if (prevCard && !prevCard.faceUp) {
+        score += 58;
+        reason += '，并翻开下方暗牌';
+      }
+      // 腾出全新空列极大加分（当目标非空列）
+      if (startIdx === 0 && toCol.length > 0) {
+        score += 52;
+        reason += '，同时腾出一个宝贵空列';
+      }
+      // 露出下方同花色可接龙的牌
+      if (prevCard && prevCard.faceUp && !alreadySameSuitParent) {
+        score += 12;
+      }
+
+      return { score, reason };
+    }
+
+    function findBestMoveForCard(fromColIdx, startIdx) {
+      if (!isRunMovable(fromColIdx, startIdx)) return null;
+      let best = null;
+      for (let to = 0; to < state.columns.length; to++) {
+        if (!canDropOnColumn(fromColIdx, startIdx, to)) continue;
+        const ev = evaluateMove(fromColIdx, startIdx, to);
+        // 哪怕评分略负（比如玩家主动点击想把整列搬去空列或换杂花色列），仍允许玩家单点快移，只要挑相对最好的
+        if (!best || ev.score > best.score) {
+          best = { fromCol: fromColIdx, fromIndex: startIdx, toCol: to, score: ev.score, reason: ev.reason };
+        }
+      }
+      return best;
+    }
+
+    function findBestBoardHint() {
+      const rules = getCurrentRules();
+      let best = null;
+      for (let c = 0; c < state.columns.length; c++) {
+        const col = state.columns[c];
+        for (let i = 0; i < col.length; i++) {
+          if (!isRunMovable(c, i)) continue;
+          // 在蜘蛛类中，优先考虑可移动序列的最顶端，避免推荐无意义拆同花色中段
+          if (rules.moveRule !== 'yukon' && i > 0 && isRunMovable(c, i - 1)) {
+            // 仅允许拆开去接更长同花色或成套，交由 evaluateMove 判定
+          }
+          for (let to = 0; to < state.columns.length; to++) {
+            if (!canDropOnColumn(c, i, to)) continue;
+            const ev = evaluateMove(c, i, to);
+            if (ev.score <= 0) continue;
+            if (!best || ev.score > best.score) {
+              best = { fromCol: c, fromIndex: i, toCol: to, score: ev.score, reason: ev.reason };
+            }
+          }
+        }
+      }
+      return best;
+    }
+
+    function showHint() {
+      const rules = getCurrentRules();
+      if (!rules.allowHint) {
+        sfx.error();
+        showToast('🔥 地狱模式禁用 AI 提示，全靠自身判断！');
+        return;
+      }
+      const best = findBestBoardHint();
+      if (best) {
+        hintVisual = best;
+        selected = null;
+        renderBoard();
+        const prefix = state.mode === 'optimized' ? '🧠 战术教练：' : '💡 建议走法：';
+        showCoachBanner(`${prefix}${best.reason}（第 ${best.fromCol + 1} 列 → 第 ${best.toCol + 1} 列）`, 'info');
+        sfx.cardFlip();
+      } else if (state.stock.length > 0 && canDealStock().ok) {
+        showCoachBanner('💡 当前牌面暂无更优合龙步，建议点击右侧发牌堆发新一轮牌（快捷键 D）。', 'warn');
+      } else {
+        showCoachBanner('⚠️ 未检测到有效正向步数！可尝试撤销几步、回溯锚点或拆解序列腾挪。', 'danger');
+      }
+    }
+
+    function canAutoCompleteNow() {
+      if (!state || state.won || state.mode === 'inferno') return false;
+      if (state.stock.length > 0) return false;
+      // 所有牌均已明牌，且每列内部全是同花色递减序列
+      for (const col of state.columns) {
+        for (let i = 0; i < col.length; i++) {
+          if (!col[i].faceUp) return false;
+          if (i > 0) {
+            if (col[i - 1].suit !== col[i].suit || col[i - 1].rank !== col[i].rank + 1) return false;
+          }
+        }
+      }
+      return state.columns.some((c) => c.length > 0);
+    }
+
+    function checkBoardHealthAndAutoComplete() {
+      const btnAuto = document.getElementById('btnAutoComplete');
+      const ready = canAutoCompleteNow();
+      btnAuto.style.display = ready ? 'inline-flex' : 'none';
+
+      // 优化版自动死局检测
+      if (state.mode === 'optimized' && !ready) {
+        const anyUseful = findBestBoardHint();
+        if (!anyUseful && (!state.stock.length || !canDealStock().ok)) {
+          showCoachBanner('⚠️ 死局预警：桌面已无正向可走步，且当前无法发牌。建议「↩ 撤销」或「⏪ 回锚点」。', 'danger');
+        }
+      }
+    }
+
+    async function runAutoComplete() {
+      if (autoCompleting || !canAutoCompleteNow()) return;
+      autoCompleting = true;
+      document.getElementById('btnAutoComplete').disabled = true;
+
+      let guard = 0;
+      while (!state.won && guard < 120) {
+        guard++;
+        const move = findBestBoardHint();
+        if (!move) break;
+        executeMove(move.fromCol, move.fromIndex, move.toCol, { silentCheck: true });
+        await new Promise((r) => setTimeout(r, 110));
+      }
+
+      autoCompleting = false;
+      document.getElementById('btnAutoComplete').disabled = false;
+      checkBoardHealthAndAutoComplete();
+    }
+
+    /* =========================================================================
+       10. 胜利结算与战绩记录
+       ========================================================================= */
+    function handleVictory() {
+      state.won = true;
+      stopTimer();
+      const key = getBoardKey();
+      const rec = records[key] || { wins: 0, bestScore: 0, bestTime: null };
+      rec.wins += 1;
+      if (state.score > rec.bestScore) rec.bestScore = state.score;
+      if (rec.bestTime === null || state.elapsedMs < rec.bestTime) rec.bestTime = state.elapsedMs;
+      records[key] = rec;
+      saveRecords();
+      saveCurrentBoard();
+
+      sfx.victory();
+      for (let i = 0; i < 4; i++) {
+        setTimeout(() => {
+          spawnBurst(
+            window.innerWidth * (0.2 + i * 0.2),
+            window.innerHeight * (0.28 + (i % 2) * 0.14),
+            38
+          );
+        }, i * 220);
+      }
+
+      const modeLabel = getReadableModeTitle();
+      document.getElementById('winTitle').textContent = state.mode === 'inferno' ? '🔥 炼狱征服！' : '🏆 恭喜通关！';
+      document.getElementById('winSubtitle').textContent = `${modeLabel} · 种子 #${state.seed}`;
+      document.getElementById('winStatsGrid').innerHTML = `
+        <div class="win-stat-box"><div class="k">最终得分</div><div class="v">${state.score}</div></div>
+        <div class="win-stat-box"><div class="k">总步数</div><div class="v">${state.moves}</div></div>
+        <div class="win-stat-box"><div class="k">通关耗时</div><div class="v">${formatTime(state.elapsedMs)}</div></div>
+        <div class="win-stat-box"><div class="k">本模式胜场</div><div class="v">${rec.wins}</div></div>
+      `;
+      openModal('winModal');
+    }
+
+    function getReadableModeTitle() {
+      const rules = getCurrentRules();
+      if (rules.mode === 'classic') return `原版蜘蛛（${rules.suitsCount} 花色）`;
+      if (rules.mode === 'optimized') return `优化蜘蛛（${rules.suitsCount} 花色）`;
+      if (rules.mode === 'inferno') return `${rules.inferno.name}（${rules.suitsCount} 花色）`;
+      return `${rules.variant.icon} ${rules.variant.name}（${rules.suitsCount} 花色）`;
+    }
+
+    /* =========================================================================
+       11. 状态初始化、切换模式与本地断点存档
+       ========================================================================= */
+    function startNewGame(mode, customSeed = null) {
+      const targetMode = mode || (state ? state.mode : 'classic');
+      const rules = getCurrentRules(targetMode);
+      const seed = customSeed || randomSeed();
+      const dealt = generateDeal(rules, seed);
+
+      state = {
+        mode: targetMode,
+        variantId: targetMode === 'variants' ? prefs.variantId : null,
+        infernoTier: targetMode === 'inferno' ? prefs.infernoTier : null,
+        suitsCount: rules.suitsCount,
+        seed,
+        columns: dealt.columns,
+        stock: dealt.stock,
+        foundations: [],
+        score: 500,
+        moves: 0,
+        elapsedMs: 0,
+        won: false,
+        history: [],
+        bookmark: null,
+        doom: 0,
+        scissorsLeft: rules.inferno ? rules.inferno.scissors : 0,
+        undosLeft: rules.inferno ? rules.inferno.undoMax : 999,
+      };
+
+      selected = null;
+      hintVisual = null;
+      scissorArmed = false;
+      flashActiveUntil = 0;
+      flashCooldownUntil = 0;
+      document.body.classList.remove('scissor-armed', 'flash-active');
+      flippedCardIds.clear();
+      hideCoachBanner();
+      stopTimer();
+      saveCurrentBoard();
+      applyBodyTheme();
+      renderAll();
+    }
+
+    function loadOrStartMode(mode) {
+      const key = getBoardKey(mode);
+      const saved = savedBoards[key];
+      if (saved && saved.columns && !saved.won) {
+        state = deepClone(saved);
+        selected = null;
+        hintVisual = null;
+        scissorArmed = false;
+        document.body.classList.remove('scissor-armed', 'flash-active');
+        flippedCardIds.clear();
+        hideCoachBanner();
+        stopTimer();
+        if (state.moves > 0) startTimerIfNeeded();
+        applyBodyTheme();
+        renderAll();
+        return;
+      }
+      startNewGame(mode);
+    }
+
+    function saveCurrentBoard() {
+      if (!state) return;
+      const key = getBoardKey(state.mode);
+      savedBoards[key] = {
+        mode: state.mode,
+        variantId: state.variantId,
+        infernoTier: state.infernoTier,
+        suitsCount: state.suitsCount,
+        seed: state.seed,
+        columns: state.columns,
+        stock: state.stock,
+        foundations: state.foundations,
+        score: state.score,
+        moves: state.moves,
+        elapsedMs: state.elapsedMs,
+        won: state.won,
+        history: state.history.slice(-25),
+        bookmark: state.bookmark,
+        doom: state.doom,
+        scissorsLeft: state.scissorsLeft,
+        undosLeft: state.undosLeft,
+      };
+      try {
+        localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(savedBoards));
+      } catch {}
+    }
+
+    /* =========================================================================
+       12. 计时器与地狱照明冷却循环
+       ========================================================================= */
+    function startTimerIfNeeded() {
+      if (timerRunning || !state || state.won) return;
+      timerRunning = true;
+      timerLastPerf = performance.now();
+    }
+
+    function stopTimer() {
+      if (timerRunning && state) {
+        state.elapsedMs += Math.max(0, performance.now() - timerLastPerf);
+      }
+      timerRunning = false;
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopTimer();
+        saveCurrentBoard();
+      } else if (state && !state.won && state.moves > 0) {
+        startTimerIfNeeded();
+      }
+    });
+
+    setInterval(() => {
+      if (!state) return;
+      const now = performance.now();
+      if (timerRunning && !document.hidden && !state.won) {
+        state.elapsedMs += Math.max(0, now - timerLastPerf);
+        timerLastPerf = now;
+        document.getElementById('statTime').textContent = formatTime(state.elapsedMs);
+      }
+      // 地狱照明状态更新
+      if (state.mode === 'inferno') {
+        const wallNow = Date.now();
+        if (flashActiveUntil > 0 && wallNow >= flashActiveUntil) {
+          flashActiveUntil = 0;
+          document.body.classList.remove('flash-active');
+        }
+        updateInfernoSkillButtons();
+      }
+    }, 250);
+
+    /* =========================================================================
+       13. DOM 渲染：主题、子栏、HUD、回收区、发牌堆、牌列
+       ========================================================================= */
+    function applyBodyTheme() {
+      document.body.classList.remove('mode-classic', 'mode-optimized', 'mode-inferno', 'mode-variants');
+      document.body.classList.add('mode-' + state.mode);
+      document.body.classList.toggle('deck-4color', prefs.fourColor);
+
+      const icons = { classic: '🕷️', optimized: '✨', inferno: '🔥', variants: '🧩' };
+      const subs = {
+        classic: '原版经典 · 104张标准规则 · 复古翡翠桌面',
+        optimized: '优化智玩 · 优选开局 · AI战术教练 · 锚点回溯',
+        inferno: '机制炼狱 · 记忆迷雾 · 蛛网封印 · 厄运反噬',
+        variants: '经典变体馆 · 黑寡妇 / 狼蛛 / 迷你蜘蛛 / 蝎子 / 黄蜂 / 莫普夫人',
+      };
+      document.getElementById('brandIcon').textContent = icons[state.mode];
+      document.getElementById('brandSub').textContent = subs[state.mode];
+
+      document.querySelectorAll('.mode-tab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === state.mode);
+      });
+
+      document.getElementById('btn4Color').classList.toggle('on', prefs.fourColor);
+      document.getElementById('btnSmartClick').classList.toggle('on', prefs.smartClick);
+      document.getElementById('btnSound').classList.toggle('on', prefs.sound);
+      document.getElementById('btnSound').textContent = prefs.sound ? '🔊 音效' : '🔇 静音';
+    }
+
+    function renderSubBar() {
+      const controls = document.getElementById('subControls');
+      const tagsEl = document.getElementById('ruleTags');
+      const rules = getCurrentRules();
+      controls.innerHTML = '';
+      tagsEl.innerHTML = '';
+
+      if (state.mode === 'classic') {
+        controls.innerHTML = `<span class="sub-label">花色难度</span>` + [
+          [1, '♠ 单花色（初级）'],
+          [2, '♠♥ 双花色（中级）'],
+          [4, '♠♥♦♣ 四花色（高级）'],
+        ].map(([n, label]) =>
+          `<button class="pill ${prefs.classicSuits === n ? 'active' : ''}" data-action="set-classic-suits" data-val="${n}">${label}</button>`
+        ).join('');
+        tagsEl.innerHTML = `
+          <span class="rule-tag">2副牌 · 10列</span>
+          <span class="rule-tag">同花色序列整体拖</span>
+          <span class="rule-tag">空列须填满方可发牌</span>
+        `;
+      } else if (state.mode === 'optimized') {
+        controls.innerHTML = `<span class="sub-label">花色</span>` + [1, 2, 4].map((n) =>
+          `<button class="pill ${prefs.optimizedSuits === n ? 'active' : ''}" data-action="set-opt-suits" data-val="${n}">${n} 花色</button>`
+        ).join('') + `
+          <button class="pill ${prefs.relaxedDeal ? 'active' : ''}" data-action="toggle-relaxed" title="开启后允许在存在空列时继续发牌">
+            ${prefs.relaxedDeal ? '✅' : '⬜'} 宽松发牌
+          </button>
+        `;
+        tagsEl.innerHTML = `
+          <span class="rule-tag">优选高可解开局</span>
+          <span class="rule-tag">AI 战术教练</span>
+          <span class="rule-tag">局面锚点 + 死局预警</span>
+        `;
+      } else if (state.mode === 'inferno') {
+        const tier = rules.inferno;
+        controls.innerHTML = `<span class="sub-label">炼狱档位</span>` + Object.values(INFERNO_TIERS).map((t) =>
+          `<button class="pill ${prefs.infernoTier === t.id ? 'active' : ''}" data-action="set-inferno-tier" data-val="${t.id}">${t.name}</button>`
+        ).join('') + (tier.allowedSuits.length > 1
+          ? `<span class="sub-label" style="margin-left:6px;">花色</span>` + tier.allowedSuits.map((n) =>
+              `<button class="pill ${rules.suitsCount === n ? 'active' : ''}" data-action="set-inferno-suits" data-val="${n}">${n}花色</button>`
+            ).join('')
+          : `<span class="rule-tag" style="color:#fda4af;border-color:rgba(244,63,94,0.45);">强制 4 花色</span>`);
+        tagsEl.innerHTML = `
+          <span class="rule-tag">🌫️ ${tier.fogAfterMoves}步入雾</span>
+          <span class="rule-tag">🕸️ 同花色破网</span>
+          ${tier.emptyKingOnly ? '<span class="rule-tag" style="color:#fda4af;">👑 空列仅限K</span>' : ''}
+        `;
+      } else {
+        const v = rules.variant;
+        controls.innerHTML = `<span class="sub-label">变体</span>` + Object.values(VARIANTS).map((item) =>
+          `<button class="pill ${prefs.variantId === item.id ? 'active' : ''}" data-action="set-variant" data-val="${item.id}">${item.icon} ${item.name}</button>`
+        ).join('') + (v.allowedSuits.length > 1
+          ? `<span class="sub-label" style="margin-left:4px;">花色</span>` + v.allowedSuits.map((n) =>
+              `<button class="pill ${rules.suitsCount === n ? 'active' : ''}" data-action="set-variant-suits" data-val="${n}">${n}色</button>`
+            ).join('')
+          : '');
+        tagsEl.innerHTML = v.tags.map((t) => `<span class="rule-tag">${t}</span>`).join('');
+      }
+    }
+
+    function renderHud() {
+      const rules = getCurrentRules();
+      document.getElementById('statScore').textContent = state.score;
+      document.getElementById('statMoves').textContent = state.moves;
+      document.getElementById('statRuns').textContent = `${state.foundations.length} / ${rules.targetRuns}`;
+      document.getElementById('statTime').textContent = formatTime(state.elapsedMs);
+      document.getElementById('statSeed').textContent = `#${state.seed}`;
+
+      const btnUndo = document.getElementById('btnUndo');
+      btnUndo.disabled = state.history.length === 0 || (state.mode === 'inferno' && state.undosLeft <= 0);
+      const btnHint = document.getElementById('btnHint');
+      btnHint.style.display = rules.allowHint ? 'inline-flex' : 'none';
+
+      const btnBookmark = document.getElementById('btnBookmark');
+      const btnRestoreMark = document.getElementById('btnRestoreMark');
+      btnBookmark.style.display = rules.allowBookmark ? 'inline-flex' : 'none';
+      btnRestoreMark.style.display = rules.allowBookmark && state.bookmark ? 'inline-flex' : 'none';
+
+      if (state.mode === 'inferno') {
+        const tier = rules.inferno;
+        const pct = Math.min(100, Math.round((state.doom / tier.doomMax) * 100));
+        document.getElementById('doomLabel').textContent = `☠️ 厄运槽 ${state.doom}/${tier.doomMax}`;
+        const fill = document.getElementById('doomFill');
+        fill.style.width = pct + '%';
+        fill.classList.toggle('critical', state.doom >= tier.doomMax - 1);
+        document.getElementById('infernoUndoBadge').textContent = `剩余撤销: ${state.undosLeft}`;
+        updateInfernoSkillButtons();
+      }
+    }
+
+    function updateInfernoSkillButtons() {
+      if (!state || state.mode !== 'inferno') return;
+      const now = Date.now();
+      const btnFlash = document.getElementById('btnFlash');
+      const btnScissor = document.getElementById('btnScissor');
+
+      if (flashActiveUntil > now) {
+        const left = ((flashActiveUntil - now) / 1000).toFixed(1);
+        btnFlash.textContent = `🔦 照明中 ${left}s`;
+        btnFlash.classList.add('active-glow');
+        btnFlash.disabled = true;
+      } else if (flashCooldownUntil > now) {
+        const cd = Math.ceil((flashCooldownUntil - now) / 1000);
+        btnFlash.textContent = `🔦 冷却 ${cd}s`;
+        btnFlash.classList.remove('active-glow');
+        btnFlash.disabled = true;
+      } else {
+        btnFlash.textContent = '🔦 洞察照明';
+        btnFlash.classList.remove('active-glow');
+        btnFlash.disabled = false;
+      }
+
+      btnScissor.textContent = scissorArmed ? '✂️ 点击蛛网牌...' : `✂️ 剪网 ×${state.scissorsLeft}`;
+      btnScissor.classList.toggle('armed', scissorArmed);
+      btnScissor.disabled = state.scissorsLeft <= 0 && !scissorArmed;
+    }
+
+    function renderFoundationsAndStock() {
+      const rules = getCurrentRules();
+      const fArea = document.getElementById('foundationsArea');
+      fArea.innerHTML = '';
+      for (let i = 0; i < rules.targetRuns; i++) {
+        const suit = state.foundations[i];
+        const slot = document.createElement('div');
+        slot.className = 'foundation-slot' + (suit ? ' filled' : '');
+        if (suit) {
+          slot.style.color = `var(--suit-${suit === 'S' ? 'spade' : suit === 'H' ? 'heart' : suit === 'D' ? 'diamond' : 'club'})`;
+          slot.innerHTML = `<span class="f-rank">K→A</span><span class="f-suit">${SUIT_SYMBOL[suit]}</span>`;
+        } else {
+          slot.textContent = '♠';
+        }
+        fArea.appendChild(slot);
+      }
+
+      const stockEl = document.getElementById('stockPile');
+      const metaEl = document.getElementById('stockMeta');
+      stockEl.innerHTML = '';
+
+      if (rules.dealRule === 'none') {
+        stockEl.className = 'stock-pile empty';
+        stockEl.innerHTML = `<div class="stock-empty-slot">无牌堆</div>`;
+        metaEl.innerHTML = `<div>全明牌变体</div><strong>0 张余牌</strong>`;
+        return;
+      }
+
+      const perDeal = rules.dealRule === 'reserve3' ? 3 : rules.cols;
+      const roundsLeft = Math.ceil(state.stock.length / perDeal);
+      const dealStatus = canDealStock();
+      stockEl.className = 'stock-pile' + (state.stock.length === 0 ? ' empty' : !dealStatus.ok ? ' blocked' : '');
+
+      if (state.stock.length === 0) {
+        stockEl.innerHTML = `<div class="stock-empty-slot">已发完</div>`;
+        metaEl.innerHTML = `<div>发牌堆</div><strong>0 张</strong>`;
+      } else {
+        for (let r = 0; r < roundsLeft; r++) {
+          const cardDiv = document.createElement('div');
+          cardDiv.className = 'stock-deck-card';
+          if (r === roundsLeft - 1) {
+            cardDiv.innerHTML = `<span class="stock-count-badge">${state.stock.length}</span>`;
+          }
+          stockEl.appendChild(cardDiv);
+        }
+        metaEl.innerHTML = `<div>${rules.dealRule === 'reserve3' ? '备用牌' : '发牌堆'}</div><strong>剩余 ${roundsLeft} 轮 (${state.stock.length}张)</strong>`;
+      }
+    }
+
+    function computeColumnOffsets(colLen, faceDownCount, cardHeight) {
+      const avail = Math.max(380, window.innerHeight - 330);
+      const faceUpCount = Math.max(0, colLen - faceDownCount);
+      let downStep = Math.round(cardHeight * 0.14);
+      let upStep = Math.round(cardHeight * 0.27);
+      downStep = Math.max(8, Math.min(16, downStep));
+      upStep = Math.max(20, Math.min(34, upStep));
+
+      if (colLen <= 1) return { downStep, upStep };
+      const needed = faceDownCount * downStep + Math.max(0, faceUpCount - 1) * upStep + cardHeight;
+      if (needed > avail) {
+        const excessRatio = (avail - cardHeight) / Math.max(1, needed - cardHeight);
+        downStep = Math.max(6, Math.floor(downStep * excessRatio));
+        upStep = Math.max(15, Math.floor(upStep * excessRatio));
+      }
+      return { downStep, upStep };
+    }
+
+    function renderBoard() {
+      const rules = getCurrentRules();
+      const grid = document.getElementById('tableauGrid');
+      grid.className = `tableau-grid cols-${rules.cols}`;
+      grid.style.setProperty('--cols', rules.cols);
+      grid.innerHTML = '';
+
+      // 先计算单列参考高度
+      const gridWidth = grid.getBoundingClientRect().width || Math.min(window.innerWidth - 40, 1200);
+      const gap = rules.cols === 13 ? 7 : rules.cols === 7 ? 14 : 10;
+      const colWidth = Math.max(52, (gridWidth - gap * (rules.cols - 1)) / rules.cols);
+      const cardHeight = colWidth * 1.4;
+
+      state.columns.forEach((col, colIdx) => {
+        const colEl = document.createElement('div');
+        colEl.className = 'tableau-col';
+        colEl.dataset.col = colIdx;
+
+        if (hintVisual && hintVisual.toCol === colIdx) {
+          colEl.classList.add('hint-dest');
+        }
+
+        if (col.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'col-empty-slot';
+          empty.dataset.col = colIdx;
+          empty.innerHTML = rules.emptyRule === 'king_only'
+            ? `<div>K</div><span>仅限 K</span>`
+            : `<div>＋</div><span>空列</span>`;
+          colEl.appendChild(empty);
+          grid.appendChild(colEl);
+          return;
+        }
+
+        const faceDownCount = col.filter((c) => !c.faceUp).length;
+        const { downStep, upStep } = computeColumnOffsets(col.length, faceDownCount, cardHeight);
+
+        let topPx = 0;
+        col.forEach((card, cardIdx) => {
+          const cardEl = document.createElement('div');
+          cardEl.className = 'card ' + (card.faceUp ? `face-up suit-${card.suit}` : 'face-down');
+          cardEl.style.top = topPx + 'px';
+          cardEl.style.zIndex = cardIdx + 1;
+          cardEl.dataset.col = colIdx;
+          cardEl.dataset.index = cardIdx;
+          cardEl.dataset.cardId = card.id;
+
+          if (card.faceUp) {
+            const movable = isRunMovable(colIdx, cardIdx);
+            if (movable) {
+              cardEl.classList.add('movable');
+              if (cardIdx < col.length - 1 || (cardIdx > 0 && isRunMovable(colIdx, cardIdx - 1))) {
+                cardEl.classList.add('in-pure-run');
+              }
+            } else {
+              cardEl.classList.add('locked-in-stack');
+            }
+
+            if (flippedCardIds.has(card.id)) {
+              cardEl.classList.add('just-flipped');
+            }
+
+            const fogged = isCardFogged(colIdx, cardIdx);
+            if (fogged) cardEl.classList.add('fogged');
+            if (card.webbed) cardEl.classList.add('webbed');
+
+            if (selected && selected.col === colIdx && cardIdx >= selected.index) {
+              cardEl.classList.add('selected');
+            }
+            if (hintVisual && hintVisual.fromCol === colIdx && cardIdx >= hintVisual.fromIndex) {
+              cardEl.classList.add('hint-source');
+            }
+
+            const rLabel = RANK_LABEL[card.rank];
+            const sSym = SUIT_SYMBOL[card.suit];
+            const royal = ROYAL_LABEL[card.rank] || '';
+
+            cardEl.innerHTML = `
+              <div class="card-top">
+                <span class="card-tl">
+                  <span class="card-rank">${rLabel}</span>
+                  <span class="card-suit-sm">${sSym}</span>
+                </span>
+                <span class="card-tr">${sSym}</span>
+              </div>
+              <div class="card-center">
+                <div class="card-suit-lg">${sSym}</div>
+                ${royal ? `<div class="card-royal-badge">${royal}</div>` : ''}
+              </div>
+              <div class="card-bottom-corner">${rLabel}${sSym}</div>
+              ${fogged ? `<div class="card-fog-veil"><span>🌫️</span><span>?</span></div>` : ''}
+              ${card.webbed ? `
+                <div class="card-web-overlay">
+                  <svg viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M0 0 L100 140 M100 0 L0 140 M50 0 L50 140 M0 70 L100 70" stroke="rgba(244,63,94,0.75)" stroke-width="1.4" fill="none"/>
+                    <ellipse cx="50" cy="70" rx="22" ry="30" stroke="rgba(253,164,175,0.65)" stroke-width="1.2" fill="none"/>
+                    <ellipse cx="50" cy="70" rx="40" ry="54" stroke="rgba(244,63,94,0.55)" stroke-width="1.2" fill="none"/>
+                  </svg>
+                  <span class="card-web-badge">🕸️ 封印</span>
+                </div>` : ''}
+            `;
+          }
+
+          colEl.appendChild(cardEl);
+          topPx += card.faceUp ? upStep : downStep;
+        });
+
+        colEl.style.minHeight = Math.max(430, Math.ceil(topPx + cardHeight + 16)) + 'px';
+        grid.appendChild(colEl);
+      });
+    }
+
+    function renderAll() {
+      renderSubBar();
+      renderHud();
+      renderFoundationsAndStock();
+      renderBoard();
+      checkBoardHealthAndAutoComplete();
+    }
+
+    /* =========================================================================
+       14. 丝滑拖拽 + 单点智能快移（统一 Pointer Events 支持鼠标与触屏）
+       ========================================================================= */
+    let dragCtx = null;
+
+    const tableauGrid = document.getElementById('tableauGrid');
+
+    tableauGrid.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (!state || state.won || autoCompleting) return;
+
+      const emptySlot = e.target.closest('.col-empty-slot');
+      if (emptySlot) {
+        const destCol = Number(emptySlot.dataset.col);
+        if (selected) {
+          if (!executeMove(selected.col, selected.index, destCol)) {
+            sfx.error();
+            showToast(getCurrentRules().emptyRule === 'king_only' ? '👑 该规则下空列仅允许填入 K！' : '无法移入该空列');
+          }
+        }
+        return;
+      }
+
+      const cardEl = e.target.closest('.card');
+      if (!cardEl) return;
+      const colIdx = Number(cardEl.dataset.col);
+      const cardIdx = Number(cardEl.dataset.index);
+      const card = state.columns[colIdx]?.[cardIdx];
+      if (!card || !card.faceUp) return;
+
+      // 地狱模式：若已装备剪网，点击带蛛网的牌直接剪除！
+      if (scissorArmed && state.mode === 'inferno') {
+        if (card.webbed) {
+          pushSnapshot();
+          card.webbed = false;
+          state.scissorsLeft -= 1;
+          scissorArmed = false;
+          document.body.classList.remove('scissor-armed');
+          sfx.shatter();
+          const rect = cardEl.getBoundingClientRect();
+          spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 20, ['#fbbf24', '#fb7185', '#ffffff']);
+          showToast('✂️ 已剪断蛛网封印！');
+          saveCurrentBoard();
+          renderAll();
+        } else {
+          showToast('请选择带有 🕸️ 蛛网封印的牌');
+        }
+        return;
+      }
+
+      // 若已选中某牌组，点击另一列顶部尝试直接落牌
+      if (selected && selected.col !== colIdx) {
+        if (canDropOnColumn(selected.col, selected.index, colIdx)) {
+          executeMove(selected.col, selected.index, colIdx);
+          return;
+        }
+      }
+
+      if (!isRunMovable(colIdx, cardIdx)) {
+        if (card.webbed) {
+          sfx.error();
+          cardEl.classList.add('invalid-shake');
+          setTimeout(() => cardEl.classList.remove('invalid-shake'), 280);
+          showToast('🕸️ 该牌已被蛛网封印！在其上接同花色下一张牌、完成K→A或使用剪网可破除。');
+        }
+        return;
+      }
+
+      const rect = cardEl.getBoundingClientRect();
+      dragCtx = {
+        pointerId: e.pointerId,
+        colIdx,
+        cardIdx,
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        cardWidth: rect.width,
+        cardHeight: rect.height,
+        dragging: false,
+        ghostEl: null,
+        hoveredCol: null,
+      };
+      try { cardEl.setPointerCapture(e.pointerId); } catch {}
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+      const dx = e.clientX - dragCtx.startX;
+      const dy = e.clientY - dragCtx.startY;
+
+      if (!dragCtx.dragging && Math.hypot(dx, dy) > 6) {
+        startDragVisual(dragCtx, e.clientX, e.clientY);
+      }
+      if (dragCtx.dragging) {
+        const gx = e.clientX - dragCtx.offsetX;
+        const gy = e.clientY - dragCtx.offsetY;
+        dragCtx.ghostEl.style.transform = `translate3d(${gx}px, ${gy}px, 0)`;
+        updateDragHoverTarget(gx, gy);
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!dragCtx || e.pointerId !== dragCtx.pointerId) return;
+      const ctx = dragCtx;
+      dragCtx = null;
+
+      if (ctx.dragging) {
+        const targetCol = ctx.hoveredCol;
+        cleanupDragVisual(ctx);
+        if (targetCol !== null && canDropOnColumn(ctx.colIdx, ctx.cardIdx, targetCol)) {
+          executeMove(ctx.colIdx, ctx.cardIdx, targetCol);
+        } else if (targetCol !== null) {
+          sfx.error();
+        }
+      } else {
+        handleCardClick(ctx.colIdx, ctx.cardIdx);
+      }
+    });
+
+    window.addEventListener('pointercancel', () => {
+      if (!dragCtx) return;
+      cleanupDragVisual(dragCtx);
+      dragCtx = null;
+    });
+
+    function startDragVisual(ctx, clientX, clientY) {
+      ctx.dragging = true;
+      selected = null;
+      hintVisual = null;
+
+      const colEl = tableauGrid.querySelector(`.tableau-col[data-col="${ctx.colIdx}"]`);
+      const origCards = Array.from(colEl.querySelectorAll('.card')).filter(
+        (el) => Number(el.dataset.index) >= ctx.cardIdx
+      );
+
+      const ghost = document.createElement('div');
+      ghost.className = 'drag-layer';
+      ghost.style.width = ctx.cardWidth + 'px';
+
+      const baseTop = parseFloat(origCards[0].style.top) || 0;
+      origCards.forEach((orig, idx) => {
+        orig.classList.add('dragging-origin');
+        const clone = orig.cloneNode(true);
+        clone.classList.remove('dragging-origin', 'selected', 'hint-source');
+        clone.style.top = ((parseFloat(orig.style.top) || 0) - baseTop) + 'px';
+        clone.style.width = ctx.cardWidth + 'px';
+        clone.style.zIndex = idx + 1;
+        ghost.appendChild(clone);
+      });
+
+      ghost.style.transform = `translate3d(${clientX - ctx.offsetX}px, ${clientY - ctx.offsetY}px, 0)`;
+      document.body.appendChild(ghost);
+      ctx.ghostEl = ghost;
+    }
+
+    function updateDragHoverTarget(gx, gy) {
+      const cardRect = {
+        left: gx,
+        right: gx + dragCtx.cardWidth,
+        top: gy,
+        bottom: gy + dragCtx.cardHeight,
+      };
+
+      let bestCol = null;
+      let bestOverlap = 0;
+
+      tableauGrid.querySelectorAll('.tableau-col').forEach((colEl) => {
+        const ci = Number(colEl.dataset.col);
+        colEl.classList.remove('drop-target');
+        if (!canDropOnColumn(dragCtx.colIdx, dragCtx.cardIdx, ci)) return;
+
+        const r = colEl.getBoundingClientRect();
+        const xOverlap = Math.max(0, Math.min(cardRect.right, r.right) - Math.max(cardRect.left, r.left));
+        const yOverlap = Math.max(0, Math.min(cardRect.bottom, r.bottom + 80) - Math.max(cardRect.top, r.top - 40));
+        const area = xOverlap * yOverlap;
+        if (area > bestOverlap) {
+          bestOverlap = area;
+          bestCol = ci;
+        }
+      });
+
+      dragCtx.hoveredCol = bestCol;
+      if (bestCol !== null) {
+        const targetEl = tableauGrid.querySelector(`.tableau-col[data-col="${bestCol}"]`);
+        if (targetEl) targetEl.classList.add('drop-target');
+      }
+    }
+
+    function cleanupDragVisual(ctx) {
+      if (ctx.ghostEl) ctx.ghostEl.remove();
+      tableauGrid.querySelectorAll('.dragging-origin').forEach((el) => el.classList.remove('dragging-origin'));
+      tableauGrid.querySelectorAll('.drop-target').forEach((el) => el.classList.remove('drop-target'));
+    }
+
+    function handleCardClick(colIdx, cardIdx) {
+      // 开启单点快移时，直接飞向最优目标列
+      if (prefs.smartClick) {
+        const best = findBestMoveForCard(colIdx, cardIdx);
+        if (best) {
+          executeMove(best.fromCol, best.fromIndex, best.toCol);
+          return;
+        }
+        sfx.error();
+        const el = tableauGrid.querySelector(`.card[data-col="${colIdx}"][data-index="${cardIdx}"]`);
+        if (el) {
+          el.classList.add('invalid-shake');
+          setTimeout(() => el.classList.remove('invalid-shake'), 280);
+        }
+        return;
+      }
+
+      // 两步点选模式
+      if (selected && selected.col === colIdx && selected.index === cardIdx) {
+        selected = null;
+      } else {
+        selected = { col: colIdx, index: cardIdx };
+        sfx.cardSlide();
+      }
+      renderBoard();
+    }
+
+    /* =========================================================================
+       15. UI 辅助（Toast / 横幅 / 弹窗 / 震动）
+       ========================================================================= */
+    function showToast(msg) {
+      const host = document.getElementById('toastHost');
+      const div = document.createElement('div');
+      div.className = 'toast';
+      div.textContent = msg;
+      host.appendChild(div);
+      setTimeout(() => div.remove(), 2750);
+    }
+
+    function showCoachBanner(text, type = 'info') {
+      const el = document.getElementById('coachBanner');
+      el.className = 'coach-banner visible active-tip' + (type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
+      document.getElementById('coachText').textContent = text;
+    }
+
+    function hideCoachBanner() {
+      const el = document.getElementById('coachBanner');
+      el.className = 'coach-banner';
+    }
+
+    function clearSelectionAndHint() {
+      selected = null;
+      hintVisual = null;
+      hideCoachBanner();
+    }
+
+    function triggerTableShake() {
+      const el = document.getElementById('tableStage');
+      el.classList.remove('shake');
+      void el.offsetWidth;
+      el.classList.add('shake');
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+    }
+
+    function openSeedModal() {
+      document.getElementById('seedInput').value = state.seed;
+      const key = getBoardKey();
+      const rec = records[key];
+      document.getElementById('recordsSummary').innerHTML = rec
+        ? `<div class="rule-tag" style="width:100%;justify-content:space-between;padding:8px 12px;">
+             <span>当前模式历史战绩</span>
+             <strong>胜 ${rec.wins} 局 · 最高 ${rec.bestScore} 分 · 最快 ${formatTime(rec.bestTime || 0)}</strong>
+           </div>`
+        : `<div class="rule-tag" style="width:100%;padding:8px 12px;">当前模式尚无通关记录，祝你旗开得胜！</div>`;
+      openModal('seedModal');
+    }
+
+    /* =========================================================================
+       16. 事件绑定与快捷键
+       ========================================================================= */
+    // 主模式切换
+    document.querySelectorAll('.mode-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.mode;
+        if (state && state.mode === m) return;
+        stopTimer();
+        saveCurrentBoard();
+        loadOrStartMode(m);
+      });
+    });
+
+    // 子栏动态按钮事件代理
+    document.getElementById('subControls').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const act = btn.dataset.action;
+      const val = btn.dataset.val;
+
+      stopTimer();
+      saveCurrentBoard();
+
+      if (act === 'set-classic-suits') {
+        prefs.classicSuits = Number(val);
+        savePrefs();
+        loadOrStartMode('classic');
+      } else if (act === 'set-opt-suits') {
+        prefs.optimizedSuits = Number(val);
+        savePrefs();
+        loadOrStartMode('optimized');
+      } else if (act === 'toggle-relaxed') {
+        prefs.relaxedDeal = !prefs.relaxedDeal;
+        savePrefs();
+        renderSubBar();
+        renderFoundationsAndStock();
+        showToast(prefs.relaxedDeal ? '✅ 已开启宽松发牌（允许空列发牌）' : '⬜ 已切回经典发牌（空列须填满）');
+      } else if (act === 'set-inferno-tier') {
+        prefs.infernoTier = val;
+        const tier = INFERNO_TIERS[val];
+        if (!tier.allowedSuits.includes(prefs.infernoSuits)) {
+          prefs.infernoSuits = tier.defaultSuits;
+        }
+        savePrefs();
+        loadOrStartMode('inferno');
+      } else if (act === 'set-inferno-suits') {
+        prefs.infernoSuits = Number(val);
+        savePrefs();
+        loadOrStartMode('inferno');
+      } else if (act === 'set-variant') {
+        prefs.variantId = val;
+        savePrefs();
+        loadOrStartMode('variants');
+      } else if (act === 'set-variant-suits') {
+        prefs.variantSuits[prefs.variantId] = Number(val);
+        savePrefs();
+        loadOrStartMode('variants');
+      }
+    });
+
+    // 顶部工具按钮
+    document.getElementById('btn4Color').addEventListener('click', () => {
+      prefs.fourColor = !prefs.fourColor;
+      savePrefs();
+      applyBodyTheme();
+      renderFoundationsAndStock();
+      showToast(prefs.fourColor ? '🎨 已切换高对比四色牌面（♠黑 ♥红 ♦蓝 ♣绿）' : '🎨 已切换经典双色牌面');
+    });
+
+    document.getElementById('btnSmartClick').addEventListener('click', () => {
+      prefs.smartClick = !prefs.smartClick;
+      selected = null;
+      savePrefs();
+      applyBodyTheme();
+      renderBoard();
+      showToast(prefs.smartClick ? '⚡ 已开启单点智能快移' : '👆 已切换为两步点选 / 拖拽模式');
+    });
+
+    document.getElementById('btnSound').addEventListener('click', () => {
+      prefs.sound = !prefs.sound;
+      sfx.enabled = prefs.sound;
+      savePrefs();
+      applyBodyTheme();
+      if (prefs.sound) sfx.cardFlip();
+    });
+
+    function toggleFocusMode(forceOff = false) {
+      const next = forceOff ? false : !document.body.classList.contains('focus-mode');
+      document.body.classList.toggle('focus-mode', next);
+      document.getElementById('btnExitFocus').style.display = next ? 'inline-flex' : 'none';
+      renderBoard();
+    }
+
+    document.getElementById('btnFocus').addEventListener('click', () => toggleFocusMode());
+    document.getElementById('btnExitFocus').addEventListener('click', () => toggleFocusMode(true));
+    document.getElementById('btnGuide').addEventListener('click', () => openModal('guideModal'));
+
+    // HUD 操作按钮
+    document.getElementById('btnUndo').addEventListener('click', undoMove);
+    document.getElementById('btnHint').addEventListener('click', showHint);
+    document.getElementById('btnBookmark').addEventListener('click', saveBookmark);
+    document.getElementById('btnRestoreMark').addEventListener('click', restoreBookmark);
+    document.getElementById('btnAutoComplete').addEventListener('click', runAutoComplete);
+    document.getElementById('stockPile').addEventListener('click', () => dealFromStock(false));
+    document.getElementById('statSeedWrap').addEventListener('click', openSeedModal);
+    document.getElementById('btnCoachClose').addEventListener('click', () => {
+      hintVisual = null;
+      hideCoachBanner();
+      renderBoard();
+    });
+
+    // 防误触二次确认新局 / 重玩
+    document.getElementById('btnNewDeal').addEventListener('click', () => {
+      if (state && !state.won && state.elapsedMs > 10000 && state.moves >= 4) {
+        const now = Date.now();
+        if (now - lastRestartClickTs > 2500) {
+          lastRestartClickTs = now;
+          showToast('再次点击「🎴 新局」确认放弃当前进度');
+          return;
+        }
+      }
+      lastRestartClickTs = 0;
+      startNewGame(state.mode);
+      showToast(`🎴 已发新局（种子 #${state.seed}）`);
+    });
+
+    document.getElementById('btnReplay').addEventListener('click', () => {
+      if (!state) return;
+      startNewGame(state.mode, state.seed);
+      showToast(`🔁 已按同牌序重玩（种子 #${state.seed}）`);
+    });
+
+    // 地狱模式技能按钮
+    function triggerInfernoFlash() {
+      if (!state || state.mode !== 'inferno' || state.won) return;
+      const now = Date.now();
+      if (now < flashCooldownUntil) return;
+      flashActiveUntil = now + 3500;
+      flashCooldownUntil = now + 12000;
+      document.body.classList.add('flash-active');
+      sfx.flash();
+      updateInfernoSkillButtons();
+      showToast('🔦 洞察照明已开启！3.5 秒内迷雾全散');
+    }
+
+    function toggleInfernoScissor() {
+      if (!state || state.mode !== 'inferno' || state.won) return;
+      if (state.scissorsLeft <= 0 && !scissorArmed) {
+        sfx.error();
+        return;
+      }
+      scissorArmed = !scissorArmed;
+      document.body.classList.toggle('scissor-armed', scissorArmed);
+      updateInfernoSkillButtons();
+      if (scissorArmed) showToast('✂️ 请点击任意一张带 🕸️ 蛛网封印的明牌');
+    }
+
+    document.getElementById('btnFlash').addEventListener('click', triggerInfernoFlash);
+    document.getElementById('btnScissor').addEventListener('click', toggleInfernoScissor);
+
+    // 弹窗按钮
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', closeAllModals);
+    });
+    document.querySelectorAll('.modal-backdrop').forEach((bg) => {
+      bg.addEventListener('click', (e) => {
+        if (e.target === bg) closeAllModals();
+      });
+    });
+
+    document.getElementById('btnApplySeed').addEventListener('click', () => {
+      const val = parseInt(document.getElementById('seedInput').value, 10);
+      if (!Number.isFinite(val) || val < 1) {
+        showToast('请输入有效的正整数种子号');
+        return;
+      }
+      closeAllModals();
+      startNewGame(state.mode, val);
+      showToast(`🎲 已加载种子 #${val}`);
+    });
+
+    document.getElementById('btnCopySeed').addEventListener('click', () => {
+      const text = String(state.seed);
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => showToast(`📋 已复制种子 #${text}`)).catch(() => showToast(`当前种子：#${text}`));
+      } else {
+        showToast(`当前种子：#${text}`);
+      }
+    });
+
+    document.getElementById('btnWinReplay').addEventListener('click', () => {
+      closeAllModals();
+      startNewGame(state.mode, state.seed);
+    });
+
+    document.getElementById('btnWinNext').addEventListener('click', () => {
+      closeAllModals();
+      startNewGame(state.mode);
+    });
+
+    // 全局快捷键
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const k = e.key.toLowerCase();
+
+      if (k === 'escape') {
+        if (document.querySelector('.modal-backdrop.open')) {
+          closeAllModals();
+        } else if (scissorArmed) {
+          scissorArmed = false;
+          document.body.classList.remove('scissor-armed');
+          updateInfernoSkillButtons();
+        } else if (document.body.classList.contains('focus-mode')) {
+          toggleFocusMode(true);
+        }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && k === 'z') {
+        e.preventDefault();
+        undoMove();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (k === 'z') undoMove();
+      else if (k === 'h') showHint();
+      else if (k === 'd') dealFromStock(false);
+      else if (k === 'f') triggerInfernoFlash();
+      else if (k === 's') toggleInfernoScissor();
+      else if (k === 'r') startNewGame(state.mode, state.seed);
+      else if (k === 'n') startNewGame(state.mode);
+    });
+
+    // 窗口缩放时重算动态牌列间距
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (state) renderBoard();
+      }, 90);
+    });
+
+    // 启动初始化
+    loadOrStartMode('classic');
+  })();
+  </script>
+</body>
+</html>
