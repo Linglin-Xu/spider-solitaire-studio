@@ -1182,6 +1182,10 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
     }
 
+    .card.webbed .card-royal-badge {
+      display: none;
+    }
+
     body.scissor-armed .card.webbed {
       cursor: crosshair !important;
       box-shadow: 0 0 0 2.5px #fbbf24, 0 0 16px rgba(251, 191, 36, 0.65) !important;
@@ -1384,6 +1388,9 @@
       gap: 6px;
     }
     .mobile-zoom-bar.open { display: flex; }
+    body.zoom-bar-open .toast-host {
+      bottom: calc(122px + env(safe-area-inset-bottom, 0px));
+    }
     .zoom-readout {
       font-family: var(--font-mono);
       font-size: 12px;
@@ -1520,9 +1527,10 @@
       .mode-tab { flex: 1; justify-content: center; padding: 6px 4px; font-size: 12px; gap: 3px; }
       .mobile-dock { display: grid; }
       .toast-host { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
-      /* 移动端把撤销/提示交给底部拇指栏，释放顶栏纵向空间 */
+      /* 移动端把撤销/提示/退出专注交给底部拇指栏，释放顶栏空间 */
       .hud-actions #btnUndo,
-      .hud-actions #btnHint { display: none !important; }
+      .hud-actions #btnHint,
+      .hud-actions #btnExitFocus { display: none !important; }
       .sub-bar { padding: 6px 9px; gap: 5px; }
       .sub-group {
         flex-wrap: nowrap;
@@ -1578,6 +1586,15 @@
       body.zoom-fit .card-suit-sm { font-size: 9.5px; }
       body.zoom-fit .card-suit-lg { font-size: 16px; }
       body.zoom-fit .card-royal-badge { display: none; }
+    }
+
+    @media (max-width: 400px) {
+      .brand { gap: 6px; }
+      .brand-icon { width: 24px; height: 24px; font-size: 13px; border-radius: 7px; }
+      .brand-title h1 { font-size: 13px; gap: 4px; }
+      .version-pill { font-size: 9px; padding: 1px 5px; }
+      .header-utils { gap: 4px; }
+      .header-utils .btn { padding: 4px 7px; font-size: 11px; gap: 3px; }
     }
 
     .tableau-grid.cols-16 .card-top { padding: 3px 4px 0; }
@@ -4517,6 +4534,7 @@
       const bar = document.getElementById('zoomBar');
       const next = forceOff ? false : !bar.classList.contains('open');
       bar.classList.toggle('open', next);
+      document.body.classList.toggle('zoom-bar-open', next);
       document.getElementById('btnZoomToggle').classList.toggle('on', next);
       document.getElementById('dockZoom').classList.toggle('on', next);
     }
@@ -4721,12 +4739,16 @@
       else if (k === 'n') document.getElementById('btnNewDeal').click();
     });
 
-    // 窗口缩放时重算动态牌列间距
+    // 窗口缩放时重算动态牌列间距与底部栏/回收区
     let resizeTimer = null;
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        if (state) renderBoard();
+        if (state) {
+          renderFoundationsAndStock();
+          renderBoard();
+          renderMobileDock();
+        }
       }, 90);
     });
 
