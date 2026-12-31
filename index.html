@@ -354,7 +354,7 @@
       color: var(--accent-text);
     }
 
-    /* 子配置栏（花色 / 炼狱档位 / 6大变体切换 + 规则标签） */
+    /* 子配置栏（花色 / 炼狱档位 / 10大变体切换 + 规则标签） */
     .sub-bar {
       display: flex;
       flex-wrap: wrap;
@@ -2670,7 +2670,7 @@
     }
 
     function spawnWebsOnBoard(count) {
-      // 仅对列底明牌施加蛛网，且排除潜在同列自锁牌，保证 100% 公平可破
+      // 仅对列底明牌施加蛛网，排除潜在同列自锁牌，并基于种子步数确定性落网
       const candidates = [];
       state.columns.forEach((col, ci) => {
         const top = col[col.length - 1];
@@ -2678,10 +2678,11 @@
           candidates.push(top);
         }
       });
-      candidates.sort(() => Math.random() - 0.5);
+      const rng = mulberry32(((state.seed ^ Math.imul(state.moves + 17, 2654435761) ^ Math.imul(state.stock.length + 3, 40503)) >>> 0) || 1);
+      const picked = shuffleWithRng(candidates, rng);
       let spawned = 0;
-      for (let i = 0; i < candidates.length && spawned < count; i++) {
-        candidates[i].webbed = true;
+      for (let i = 0; i < picked.length && spawned < count; i++) {
+        picked[i].webbed = true;
         spawned++;
       }
       return spawned;
@@ -3077,15 +3078,13 @@
         newlyDealt.push({ card, colIdx: c });
       }
 
-      // 地狱模式发牌附带新蛛网（非 A 且排除潜在同列自锁）
+      // 地狱模式发牌附带新蛛网（非 A、排除潜在同列自锁，基于种子确定性落网）
       if (state.mode === 'inferno') {
         const eligible = newlyDealt.filter(({ card, colIdx }) => isSafeToWeb(state.columns, colIdx, card));
-        for (let i = eligible.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [eligible[i], eligible[j]] = [eligible[j], eligible[i]];
-        }
-        const webCount = Math.min(rules.inferno.dealWebs, eligible.length);
-        for (let i = 0; i < webCount; i++) eligible[i].card.webbed = true;
+        const rng = mulberry32(((state.seed ^ Math.imul(state.stock.length + 11, 2246822519) ^ Math.imul(state.moves + 5, 3266489917)) >>> 0) || 1);
+        const picked = shuffleWithRng(eligible, rng);
+        const webCount = Math.min(rules.inferno.dealWebs, picked.length);
+        for (let i = 0; i < webCount; i++) picked[i].card.webbed = true;
       }
 
       sfx.dealRow();
