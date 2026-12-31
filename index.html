@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>蜘蛛纸牌工坊 v1.1.0 · Spider Solitaire Studio</title>
+  <title>蜘蛛纸牌工坊 v1.2.0 · Spider Solitaire Studio</title>
   <style>
     :root {
       --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -197,6 +197,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      order: 1;
     }
 
     .brand-icon {
@@ -253,6 +254,7 @@
       padding: 4px;
       border-radius: 11px;
       border: 1px solid var(--border-subtle);
+      order: 2;
     }
 
     .mode-tab {
@@ -291,6 +293,7 @@
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
+      order: 3;
     }
 
     /* 通用按钮 */
@@ -855,6 +858,19 @@
       opacity: 0.8;
     }
 
+    .col-empty-slot.need-fill-pulse {
+      border-color: #fbbf24 !important;
+      background: rgba(251, 191, 36, 0.22) !important;
+      color: #fde68a !important;
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.45), 0 0 22px rgba(251, 191, 36, 0.35);
+      animation: emptyPulse 0.45s ease-in-out 3;
+    }
+
+    @keyframes emptyPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
     .tableau-col.drop-valid .col-empty-slot,
     .tableau-col.drop-valid::after {
       border-color: var(--accent);
@@ -1058,6 +1074,36 @@
       transform: rotate(180deg);
       line-height: 1;
       pointer-events: none;
+    }
+
+    /* 地狱模式：入雾前 1 步预警微光 */
+    .card.fog-warning {
+      box-shadow: inset 0 0 0 2px rgba(251, 113, 133, 0.65), var(--shadow-card);
+    }
+    .card.fog-warning::after {
+      content: '🌫️';
+      position: absolute;
+      bottom: 3px;
+      left: 5px;
+      font-size: 10px;
+      opacity: 0.72;
+      pointer-events: none;
+      animation: fogWarnBlink 1s ease-in-out infinite alternate;
+    }
+    @keyframes fogWarnBlink {
+      from { opacity: 0.35; }
+      to { opacity: 0.92; }
+    }
+
+    /* 轻量飞牌幽灵层（单点快移 / 自动收牌 / 撤销视觉追踪，不阻塞交互） */
+    .fly-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 9995;
+      pointer-events: none;
+      will-change: transform, opacity;
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.42);
     }
 
     /* 地狱模式：记忆迷雾遮罩 */
@@ -1386,6 +1432,7 @@
     .dock-btn .dock-ico { font-size: 15px; line-height: 1; }
     .dock-btn:active:not(:disabled) { transform: scale(0.95); }
     .dock-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .dock-btn.blocked-hint { opacity: 0.65; border-style: dashed; }
     .dock-btn.on {
       background: var(--accent-soft);
       border-color: var(--accent);
@@ -1415,6 +1462,36 @@
     }
     body.mode-classic .dock-badge { color: #1c1917; }
 
+    .btn-mobile-prefs { display: none; }
+
+    /* 移动端偏好设置弹出面板 */
+    .prefs-popover {
+      display: none;
+      position: fixed;
+      top: 56px;
+      right: 10px;
+      z-index: 10015;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(14px);
+      width: 224px;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .prefs-popover.open { display: flex; }
+    .prefs-popover .btn { width: 100%; justify-content: flex-start; padding: 8px 10px; font-size: 12.5px; }
+
+    .coach-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
     /* 响应式适配：平板与手机端 */
     @media (max-width: 960px) {
       .app-shell { padding: 8px 8px 16px; gap: 8px; }
@@ -1434,36 +1511,52 @@
     }
 
     @media (max-width: 768px) {
-      .app-shell { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+      .app-shell { padding: 6px 8px calc(74px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+      .top-header { padding: 7px 9px; gap: 6px; }
+      .header-utils { order: 2; }
+      .header-utils .desktop-util { display: none !important; }
+      .btn-mobile-prefs { display: inline-flex; }
+      .mode-tabs { order: 3; width: 100%; justify-content: space-between; gap: 4px; padding: 3px; }
+      .mode-tab { flex: 1; justify-content: center; padding: 6px 4px; font-size: 12px; gap: 3px; }
       .mobile-dock { display: grid; }
       .toast-host { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
       /* 移动端把撤销/提示交给底部拇指栏，释放顶栏纵向空间 */
       .hud-actions #btnUndo,
       .hud-actions #btnHint { display: none !important; }
-      .sub-bar { padding: 7px 9px; gap: 6px; }
+      .sub-bar { padding: 6px 9px; gap: 5px; }
       .sub-group {
         flex-wrap: nowrap;
         overflow-x: auto;
         width: 100%;
-        padding-bottom: 2px;
+        padding-bottom: 1px;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
       }
       .sub-group::-webkit-scrollbar { display: none; }
       .sub-group .pill, .sub-group .sub-label, .sub-group .rule-tag { flex-shrink: 0; }
-      .rule-tags { font-size: 11px; gap: 4px; }
+      .rule-tags {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        width: 100%;
+        font-size: 10.5px;
+        gap: 4px;
+        scrollbar-width: none;
+      }
+      .rule-tags::-webkit-scrollbar { display: none; }
+      .rule-tags .rule-tag { flex-shrink: 0; padding: 2px 6px; }
     }
 
     @media (max-width: 560px) {
       .brand-sub { display: none; }
-      .brand-icon { width: 30px; height: 30px; font-size: 16px; }
-      .brand-title h1 { font-size: 14.5px; }
-      .hud-bar { padding: 6px 9px; gap: 6px; }
-      .hud-stats { gap: 8px 11px; }
-      .stat-value { font-size: 13.5px; }
+      .brand-icon { width: 28px; height: 28px; font-size: 15px; border-radius: 8px; }
+      .brand-title h1 { font-size: 14px; }
+      .hud-bar { padding: 5px 9px; gap: 6px; }
+      .hud-stats { gap: 6px 10px; }
+      .stat-label { font-size: 9.5px; }
+      .stat-value { font-size: 13px; }
       .btn { padding: 5px 8px; font-size: 11.5px; }
       .foundations-area { gap: 4px; }
-      .foundation-slot { width: 34px; height: 48px; font-size: 12px; border-radius: 6px; }
+      .foundation-slot { width: 34px; height: 46px; font-size: 12px; border-radius: 6px; }
       .foundation-slot.filled .f-rank { font-size: 10px; }
       .foundation-slot.filled .f-suit { font-size: 15px; }
       .foundations-area.compact-16 {
@@ -1473,9 +1566,9 @@
       }
       .foundations-area.compact-16 .foundation-slot {
         width: 34px;
-        height: 40px;
+        height: 38px;
       }
-      .table-top-row { min-height: 58px; gap: 8px; }
+      .table-top-row { min-height: 54px; gap: 6px; }
       .inferno-strip { padding: 6px 9px; gap: 6px; }
       .doom-hint { display: none; }
       .card-web-badge { font-size: 8.5px; padding: 1px 4px; bottom: 3px; }
@@ -1505,9 +1598,20 @@
       <div class="brand">
         <div class="brand-icon" id="brandIcon">🕷️</div>
         <div class="brand-title">
-          <h1>蜘蛛纸牌工坊 <span class="version-pill">v1.1.0</span></h1>
+          <h1>蜘蛛纸牌工坊 <span class="version-pill">v1.2.0</span></h1>
           <div class="brand-sub" id="brandSub">原版经典 · 优化智玩 · 机制炼狱 · 10大真实变体</div>
         </div>
+      </div>
+
+      <div class="header-utils">
+        <button class="btn btn-toggle desktop-util" id="btn4Color" title="切换高对比四色牌面（♠黑 ♥红 ♦蓝 ♣绿）">🎨 四色</button>
+        <button class="btn btn-toggle on desktop-util" id="btnSmartClick" title="开启后单点可移动牌组自动飞向最优列；关闭则使用两步点选或拖拽">⚡ 快移</button>
+        <button class="btn btn-toggle on desktop-util" id="btnSound" title="开关 Web Audio 合成纸牌音效">🔊 音效</button>
+        <button class="btn btn-toggle on desktop-util" id="btnVibrate" title="开关移动端触感轻震反馈">📳 震动</button>
+        <button class="btn desktop-util" id="btnZoomToggle" title="调节牌桌缩放比例（移动端/超宽变体推荐）">🔍 缩放</button>
+        <button class="btn desktop-util" id="btnFocus" title="隐藏顶栏进入沉浸桌面 (Esc 退出)">⛶ 专注</button>
+        <button class="btn btn-mobile-prefs" id="btnMobilePrefs" title="展开牌面与触感偏好开关">⚙️ 偏好</button>
+        <button class="btn" id="btnGuide" title="查看原版/优化/地狱及10大变体规则百科">📖 百科</button>
       </div>
 
       <nav class="mode-tabs" role="tablist" aria-label="游戏模式">
@@ -1516,16 +1620,6 @@
         <button class="mode-tab" data-mode="inferno" role="tab">🔥 地狱版</button>
         <button class="mode-tab" data-mode="variants" role="tab">🧩 经典变体</button>
       </nav>
-
-      <div class="header-utils">
-        <button class="btn btn-toggle" id="btn4Color" title="切换高对比四色牌面（♠黑 ♥红 ♦蓝 ♣绿）">🎨 四色</button>
-        <button class="btn btn-toggle on" id="btnSmartClick" title="开启后单点可移动牌组自动飞向最优列；关闭则使用两步点选或拖拽">⚡ 快移</button>
-        <button class="btn btn-toggle on" id="btnSound" title="开关 Web Audio 合成纸牌音效">🔊 音效</button>
-        <button class="btn btn-toggle on" id="btnVibrate" title="开关移动端触感轻震反馈">📳 震动</button>
-        <button class="btn" id="btnZoomToggle" title="调节牌桌缩放比例（移动端/超宽变体推荐）">🔍 缩放</button>
-        <button class="btn" id="btnFocus" title="隐藏顶栏进入沉浸桌面 (Esc 退出)">⛶ 专注</button>
-        <button class="btn" id="btnGuide" title="查看原版/优化/地狱及10大变体规则百科">📖 百科</button>
-      </div>
     </header>
 
     <!-- 模式子选项与规则说明栏 -->
@@ -1587,7 +1681,9 @@
     <!-- 战术提示 / 死局预警横幅 -->
     <div class="coach-banner" id="coachBanner">
       <span id="coachText"></span>
-      <button class="btn" id="btnCoachClose" style="padding:3px 8px;font-size:11px;">知道了</button>
+      <div class="coach-actions" id="coachActions">
+        <button class="btn" id="btnCoachClose" style="padding:3px 8px;font-size:11px;">知道了</button>
+      </div>
     </div>
 
     <!-- 主牌桌 -->
@@ -1615,6 +1711,14 @@
   </div>
 
   <div class="toast-host" id="toastHost"></div>
+
+  <!-- 移动端偏好设置弹出面板 -->
+  <div class="prefs-popover" id="prefsPopover" role="dialog" aria-label="游戏偏好设置">
+    <button class="btn btn-toggle" id="mBtn4Color">🎨 四色牌面：关</button>
+    <button class="btn btn-toggle on" id="mBtnSmartClick">⚡ 单点快移：开</button>
+    <button class="btn btn-toggle on" id="mBtnSound">🔊 纸牌音效：开</button>
+    <button class="btn btn-toggle on" id="mBtnVibrate">📳 触感震动：开</button>
+  </div>
 
   <!-- 牌桌缩放浮条（桌面与移动端通用） -->
   <div class="mobile-zoom-bar" id="zoomBar">
@@ -1776,10 +1880,8 @@
     /* =========================================================================
        1. 常量、工具与种子 PRNG (Mulberry32)
        ========================================================================= */
-    const SUITS = ['S', 'H', 'D', 'C'];
     const SUIT_SYMBOL = { S: '♠', H: '♥', D: '♦', C: '♣' };
     const SUIT_COLOR = { S: 'black', C: 'black', H: 'red', D: 'red' };
-    const SUIT_NAME = { S: '黑桃', H: '红桃', D: '方块', C: '梅花' };
     const RANK_LABEL = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
     const ROYAL_LABEL = { 1: 'ACE', 11: 'JACK', 12: 'QUEEN', 13: 'KING' };
 
@@ -2232,9 +2334,12 @@
     let flashActiveUntil = 0;
     let flashCooldownUntil = 0;
     let autoCompleting = false;
+    let gameSessionId = 0;
     let lastRestartClickTs = 0;
     let lastReplayClickTs = 0;
     let flippedCardIds = new Set();
+    let lastDockActionSig = '';
+    let lastFlashBtnSig = '';
 
     // 高精度单调计时器（切后台自动暂停）
     let timerRunning = false;
@@ -2491,11 +2596,35 @@
       return dealt;
     }
 
+    // 检查给某张列底牌加蛛网是否会导致同列自锁（其唯一同花色 rank-1 被压在同列暗牌下）
+    function isSafeToWeb(columns, colIdx, card) {
+      if (!card || !card.faceUp || card.webbed || card.rank <= 1) return false;
+      const col = columns[colIdx];
+      const needRank = card.rank - 1;
+      const needSuit = card.suit;
+      let matchingOutsideThisCol = 0;
+      let matchingFaceDownBelow = 0;
+      for (let c = 0; c < columns.length; c++) {
+        for (let i = 0; i < columns[c].length; i++) {
+          const other = columns[c][i];
+          if (other.suit === needSuit && other.rank === needRank) {
+            if (c === colIdx && !other.faceUp) matchingFaceDownBelow++;
+            else matchingOutsideThisCol++;
+          }
+        }
+      }
+      // 若发牌堆或其它列存在对应解锁牌（或没有被压在本列暗牌下），则完全可解安全
+      const stockHasMatch = state && Array.isArray(state.stock)
+        ? state.stock.some((s) => s.suit === needSuit && s.rank === needRank)
+        : true;
+      return matchingFaceDownBelow === 0 || matchingOutsideThisCol > 0 || stockHasMatch;
+    }
+
     function applyInitialWebs(columns, count, rng) {
       const candidates = [];
       columns.forEach((col, ci) => {
         const top = col[col.length - 1];
-        if (top && top.faceUp && !top.webbed && top.rank > 1) {
+        if (top && isSafeToWeb(columns, ci, top)) {
           candidates.push(top);
         }
       });
@@ -2506,28 +2635,25 @@
     }
 
     function spawnWebsOnBoard(count) {
+      // 仅对列底明牌施加蛛网，且排除潜在同列自锁牌，保证 100% 公平可破
       const candidates = [];
-      state.columns.forEach((col) => {
-        for (let i = col.length - 1; i >= 0; i--) {
-          const c = col[i];
-          if (c.faceUp && !c.webbed && c.rank > 1) {
-            candidates.push({ card: c, isTop: i === col.length - 1 });
-            if (i === col.length - 1) break;
-          }
+      state.columns.forEach((col, ci) => {
+        const top = col[col.length - 1];
+        if (top && isSafeToWeb(state.columns, ci, top)) {
+          candidates.push(top);
         }
       });
-      // 优先选择列底明牌，直观且可立刻通过同花色破网
-      candidates.sort((a, b) => (b.isTop ? 1 : 0) - (a.isTop ? 1 : 0) || Math.random() - 0.5);
+      candidates.sort(() => Math.random() - 0.5);
       let spawned = 0;
       for (let i = 0; i < candidates.length && spawned < count; i++) {
-        candidates[i].card.webbed = true;
+        candidates[i].webbed = true;
         spawned++;
       }
       return spawned;
     }
 
     /* =========================================================================
-       7. 核心纸牌规则判定引擎（支持全部模式与 6 大变体）
+       7. 核心纸牌规则判定引擎（支持全部模式与 10 大变体）
        ========================================================================= */
     function isCardFogged(colIdx, cardIdx) {
       if (!state || state.mode !== 'inferno') return false;
@@ -2539,6 +2665,16 @@
       const rules = getCurrentRules();
       const age = state.moves - (card.revealedAtMove || 0);
       return age >= rules.inferno.fogAfterMoves;
+    }
+
+    function isCardFogWarning(colIdx, cardIdx) {
+      if (!state || state.mode !== 'inferno') return false;
+      const col = state.columns[colIdx];
+      const card = col[cardIdx];
+      if (!card || !card.faceUp || cardIdx === col.length - 1) return false;
+      const rules = getCurrentRules();
+      const age = state.moves - (card.revealedAtMove || 0);
+      return age === rules.inferno.fogAfterMoves - 1;
     }
 
     function isRunMovable(colIdx, startIdx) {
@@ -2590,11 +2726,21 @@
       return true;
     }
 
-    function isSameSuitChainStart(colIdx, idx) {
+    function isCardInVisualLinkedRun(colIdx, cardIdx) {
+      // 仅对真正按规则连续衔接的牌组显示连龙微光条（蝎子/黄蜂不乱亮无序压牌）
+      const rules = getCurrentRules();
       const col = state.columns[colIdx];
-      if (!col || !col[idx] || !col[idx].faceUp) return false;
-      if (idx === col.length - 1) return false;
-      return isRunMovable(colIdx, idx);
+      if (!col || !col[cardIdx] || !col[cardIdx].faceUp) return false;
+      const linkedPair = (a, b) => {
+        if (!a || !b || !a.faceUp || !b.faceUp) return false;
+        if (a.rank !== b.rank + 1) return false;
+        if (rules.moveRule === 'any_desc') return true;
+        if (rules.moveRule === 'same_color') return SUIT_COLOR[a.suit] === SUIT_COLOR[b.suit];
+        return a.suit === b.suit;
+      };
+      const withPrev = cardIdx > 0 && linkedPair(col[cardIdx - 1], col[cardIdx]);
+      const withNext = cardIdx < col.length - 1 && linkedPair(col[cardIdx], col[cardIdx + 1]);
+      return withPrev || withNext;
     }
 
     function canDealStock() {
@@ -2631,8 +2777,50 @@
       if (state.history.length > 60) state.history.shift();
     }
 
+    function captureFlightSource(colIdx, startIdx) {
+      const el = tableauGrid.querySelector(`.card[data-col="${colIdx}"][data-index="${startIdx}"]`);
+      if (!el) return null;
+      const rect = el.getBoundingClientRect();
+      return { left: rect.left, top: rect.top, width: rect.width, height: rect.height, html: el.outerHTML };
+    }
+
+    function animateFlightToCard(fromInfo, cardId) {
+      if (!fromInfo || !cardId) return;
+      const targetEl = tableauGrid.querySelector(`.card[data-card-id="${cardId}"]`);
+      if (!targetEl || typeof targetEl.animate !== 'function') return;
+      const toRect = targetEl.getBoundingClientRect();
+      const dx = fromInfo.left - toRect.left;
+      const dy = fromInfo.top - toRect.top;
+      if (Math.hypot(dx, dy) < 12) return;
+
+      const ghostWrap = document.createElement('div');
+      ghostWrap.innerHTML = fromInfo.html;
+      const ghost = ghostWrap.firstElementChild;
+      if (!ghost) return;
+      ghost.classList.remove('selected', 'hint-source', 'just-flipped', 'dragging-origin');
+      ghost.classList.add('fly-ghost');
+      ghost.style.position = 'fixed';
+      ghost.style.left = toRect.left + 'px';
+      ghost.style.top = toRect.top + 'px';
+      ghost.style.width = toRect.width + 'px';
+      ghost.style.height = toRect.height + 'px';
+      document.body.appendChild(ghost);
+
+      const anim = ghost.animate(
+        [
+          { transform: `translate3d(${dx}px, ${dy}px, 0) scale(1.03)`, opacity: 0.96 },
+          { transform: 'translate3d(0, 0, 0) scale(1)', opacity: 1 },
+        ],
+        { duration: 175, easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)' }
+      );
+      anim.onfinish = () => ghost.remove();
+      anim.oncancel = () => ghost.remove();
+    }
+
     function executeMove(fromColIdx, startIdx, toColIdx, opts = {}) {
       if (!canDropOnColumn(fromColIdx, startIdx, toColIdx)) return false;
+
+      const flightSrc = opts.animateFlight ? captureFlightSource(fromColIdx, startIdx) : null;
 
       clearSelectionAndHint();
       pushSnapshot();
@@ -2695,6 +2883,10 @@
       saveCurrentBoard();
       renderAll();
 
+      if (flightSrc && !clearedRuns) {
+        animateFlightToCard(flightSrc, lead.id);
+      }
+
       if (!opts.silentCheck && !state.won) {
         checkBoardHealthAndAutoComplete();
       }
@@ -2735,7 +2927,7 @@
               flippedCardIds.add(rev.id);
             }
 
-            // 地狱模式：每收齐 1 组 K→A，冲击波震碎全盘最多 2 处蛛网！
+            // 地狱模式：每收齐 1 组 K→A，冲击波震碎全盘最多 2 处蛛网；若剪网耗尽则补发 1 把应急剪网！
             if (state.mode === 'inferno') {
               let broken = 0;
               state.columns.forEach((cc) => {
@@ -2746,8 +2938,13 @@
                   }
                 });
               });
-              if (broken > 0) {
-                showToast(`🔥 集齐 ${SUIT_SYMBOL[suit]} K→A！冲击波震碎 ${broken} 处蛛网！`);
+              let bonusMsg = '';
+              if (state.scissorsLeft === 0) {
+                state.scissorsLeft = 1;
+                bonusMsg = '，并补给 ✂️×1';
+              }
+              if (broken > 0 || bonusMsg) {
+                showToast(`🔥 集齐 ${SUIT_SYMBOL[suit]} K→A！${broken > 0 ? `冲击波震碎 ${broken} 处蛛网` : '气势如虹'}${bonusMsg}！`);
               }
             }
           }
@@ -2796,11 +2993,29 @@
       }
     }
 
+    function highlightEmptyColumnsForDeal() {
+      const empties = Array.from(tableauGrid.querySelectorAll('.col-empty-slot'));
+      if (empties.length === 0) return;
+      empties.forEach((el) => {
+        el.classList.remove('need-fill-pulse');
+        void el.offsetWidth;
+        el.classList.add('need-fill-pulse');
+        setTimeout(() => el.classList.remove('need-fill-pulse'), 1500);
+      });
+      try {
+        empties[0].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      } catch {}
+    }
+
     function dealFromStock(forcedByDoom = false) {
       const check = canDealStock();
       if (!check.ok) {
         sfx.error();
+        haptic([24, 30, 24]);
         showToast('⚠️ ' + check.reason);
+        if (check.reason.includes('空列')) {
+          highlightEmptyColumnsForDeal();
+        }
         return false;
       }
 
@@ -2822,18 +3037,18 @@
         card.webbed = false;
         state.columns[c].push(card);
         flippedCardIds.add(card.id);
-        newlyDealt.push(card);
+        newlyDealt.push({ card, colIdx: c });
       }
 
-      // 地狱模式发牌附带新蛛网（非 A）
+      // 地狱模式发牌附带新蛛网（非 A 且排除潜在同列自锁）
       if (state.mode === 'inferno') {
-        const eligible = newlyDealt.filter((c) => c.rank > 1);
+        const eligible = newlyDealt.filter(({ card, colIdx }) => isSafeToWeb(state.columns, colIdx, card));
         for (let i = eligible.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [eligible[i], eligible[j]] = [eligible[j], eligible[i]];
         }
         const webCount = Math.min(rules.inferno.dealWebs, eligible.length);
-        for (let i = 0; i < webCount; i++) eligible[i].webbed = true;
+        for (let i = 0; i < webCount; i++) eligible[i].card.webbed = true;
       }
 
       sfx.dealRow();
@@ -3013,13 +3228,29 @@
       let best = null;
       for (let to = 0; to < state.columns.length; to++) {
         if (!canDropOnColumn(fromColIdx, startIdx, to)) continue;
+        // 禁止单点快移把整列无意义搬去空列浪费步数（若确实想移，可手动拖拽）
+        if (startIdx === 0 && state.columns[to].length === 0) continue;
         const ev = evaluateMove(fromColIdx, startIdx, to);
-        // 哪怕评分略负（比如玩家主动点击想把整列搬去空列或换杂花色列），仍允许玩家单点快移，只要挑相对最好的
         if (!best || ev.score > best.score) {
           best = { fromCol: fromColIdx, fromIndex: startIdx, toCol: to, score: ev.score, reason: ev.reason };
         }
       }
       return best;
+    }
+
+    function hasAnyLegalMove() {
+      for (let c = 0; c < state.columns.length; c++) {
+        const col = state.columns[c];
+        for (let i = 0; i < col.length; i++) {
+          if (!isRunMovable(c, i)) continue;
+          for (let to = 0; to < state.columns.length; to++) {
+            if (to === c) continue;
+            if (i === 0 && state.columns[to].length === 0) continue;
+            if (canDropOnColumn(c, i, to)) return true;
+          }
+        }
+      }
+      return false;
     }
 
     function findBestBoardHint() {
@@ -3071,7 +3302,7 @@
     function canAutoCompleteNow() {
       if (!state || state.won || state.mode === 'inferno') return false;
       if (state.stock.length > 0) return false;
-      // 所有牌均已明牌，且每列内部全是同花色递减序列
+      // 所有牌均已明牌，且每列内部全是同花色递减序列，并且确实存在可执行的合并步
       for (const col of state.columns) {
         for (let i = 0; i < col.length; i++) {
           if (!col[i].faceUp) return false;
@@ -3080,39 +3311,49 @@
           }
         }
       }
-      return state.columns.some((c) => c.length > 0);
+      return state.columns.some((c) => c.length > 0) && findBestAutoCompleteMove() !== null;
     }
 
     function checkBoardHealthAndAutoComplete() {
       const btnAuto = document.getElementById('btnAutoComplete');
       const ready = canAutoCompleteNow();
       btnAuto.style.display = ready ? 'inline-flex' : 'none';
+      if (ready || state.won) return;
 
-      // 优化版自动死局检测
-      if (state.mode === 'optimized' && !ready) {
-        const anyUseful = findBestBoardHint();
-        if (!anyUseful && (!state.stock.length || !canDealStock().ok)) {
-          showCoachBanner('⚠️ 死局预警：桌面已无正向可走步，且当前无法发牌。建议「↩ 撤销」或「⏪ 回锚点」。', 'danger');
-        }
+      const canDeal = state.stock.length > 0 && canDealStock().ok;
+      if (canDeal) return;
+
+      // 全模式零合法步死局兜底预警；优化版额外检测“无正向步”
+      const anyLegal = hasAnyLegalMove();
+      if (!anyLegal) {
+        showCoachBanner('⚠️ 局面已无任何可走步且无法发牌，可一键撤销、重玩或开新局。', 'danger', true);
+      } else if (state.mode === 'optimized' && !findBestBoardHint()) {
+        showCoachBanner('⚠️ 死局预警：桌面已无正向可走步且当前无法发牌，建议回退或回溯锚点。', 'danger', true);
       }
     }
 
     function findBestAutoCompleteMove() {
-      // 自动收牌严格只执行同花色整列合并，杜绝跨花色来回振荡
+      // 自动收牌严格只执行同花色单调增链合并（支持整列及可拆纯同花色子段），杜绝振荡
       let best = null;
       for (let c = 0; c < state.columns.length; c++) {
         const col = state.columns[c];
         if (col.length === 0) continue;
-        const lead = col[0];
-        for (let to = 0; to < state.columns.length; to++) {
-          if (to === c) continue;
-          const destCol = state.columns[to];
-          if (destCol.length === 0) continue;
-          const destTop = destCol[destCol.length - 1];
-          if (destTop.suit === lead.suit && destTop.rank === lead.rank + 1) {
-            const totalLen = destCol.length + col.length;
-            if (!best || totalLen > best.totalLen) {
-              best = { fromCol: c, fromIndex: 0, toCol: to, totalLen };
+        for (let idx = 0; idx < col.length; idx++) {
+          const lead = col[idx];
+          const movingLen = col.length - idx;
+          for (let to = 0; to < state.columns.length; to++) {
+            if (to === c) continue;
+            const destCol = state.columns[to];
+            if (destCol.length === 0) continue;
+            const destTop = destCol[destCol.length - 1];
+            if (destTop.suit === lead.suit && destTop.rank === lead.rank + 1) {
+              // 只有当移动后能组成更长链（或清空原列）时才执行，保证严格单调收敛
+              const newLen = destCol.length + movingLen;
+              if (idx > 0 && destCol.length <= idx) continue;
+              const priority = (idx === 0 ? 1000 : 0) + newLen * 10;
+              if (!best || priority > best.priority) {
+                best = { fromCol: c, fromIndex: idx, toCol: to, priority };
+              }
             }
           }
         }
@@ -3122,21 +3363,24 @@
 
     async function runAutoComplete() {
       if (autoCompleting || !canAutoCompleteNow()) return;
+      const mySession = gameSessionId;
       autoCompleting = true;
       document.getElementById('btnAutoComplete').disabled = true;
 
       let guard = 0;
-      while (!state.won && guard < 180) {
+      while (!state.won && mySession === gameSessionId && guard < 180) {
         guard++;
         const move = findBestAutoCompleteMove();
         if (!move) break;
-        executeMove(move.fromCol, move.fromIndex, move.toCol, { silentCheck: true });
-        await new Promise((r) => setTimeout(r, 100));
+        executeMove(move.fromCol, move.fromIndex, move.toCol, { silentCheck: true, animateFlight: true });
+        await new Promise((r) => setTimeout(r, 115));
       }
 
       autoCompleting = false;
       document.getElementById('btnAutoComplete').disabled = false;
-      checkBoardHealthAndAutoComplete();
+      if (mySession === gameSessionId && state) {
+        checkBoardHealthAndAutoComplete();
+      }
     }
 
     /* =========================================================================
@@ -3189,6 +3433,8 @@
        11. 状态初始化、切换模式与本地断点存档
        ========================================================================= */
     function startNewGame(mode, customSeed = null) {
+      gameSessionId++;
+      cancelActiveDrag();
       const targetMode = mode || (state ? state.mode : 'classic');
       const rules = getCurrentRules(targetMode);
       const seed = customSeed || randomSeed();
@@ -3229,6 +3475,8 @@
     }
 
     function loadOrStartMode(mode) {
+      gameSessionId++;
+      cancelActiveDrag();
       const rules = getCurrentRules(mode);
       const key = getBoardKey(mode);
       const saved = savedBoards[key];
@@ -3347,7 +3595,7 @@
         classic: '原版经典 · 104张标准规则 · 复古翡翠桌面',
         optimized: '优化智玩 · 优选开局 · AI战术教练 · 锚点回溯',
         inferno: '机制炼狱 · 记忆迷雾 · 蛛网封印 · 厄运反噬',
-        variants: '经典变体馆 · 黑寡妇 / 狼蛛 / 迷你 / 鬼火 / 傻瓜西蒙 / 甲虫 / 蝎子 / 黄蜂 / 莫普夫人 / 巨型蜘蛛',
+        variants: '经典变体馆 · 收录 10 款国际蜘蛛家族真实变体',
       };
       document.getElementById('brandIcon').textContent = icons[state.mode];
       document.getElementById('brandSub').textContent = subs[state.mode];
@@ -3362,6 +3610,20 @@
       document.getElementById('btnSound').textContent = prefs.sound ? '🔊 音效' : '🔇 静音';
       document.getElementById('btnVibrate').classList.toggle('on', prefs.vibrate);
       document.getElementById('btnVibrate').textContent = prefs.vibrate ? '📳 震动' : '📴 关震';
+
+      // 同步移动端偏好弹出面板状态
+      const m4 = document.getElementById('mBtn4Color');
+      const mSc = document.getElementById('mBtnSmartClick');
+      const mSnd = document.getElementById('mBtnSound');
+      const mVib = document.getElementById('mBtnVibrate');
+      m4.classList.toggle('on', prefs.fourColor);
+      m4.textContent = `🎨 四色牌面：${prefs.fourColor ? '开' : '关'}`;
+      mSc.classList.toggle('on', prefs.smartClick);
+      mSc.textContent = `⚡ 单点快移：${prefs.smartClick ? '开' : '关'}`;
+      mSnd.classList.toggle('on', prefs.sound);
+      mSnd.textContent = `🔊 纸牌音效：${prefs.sound ? '开' : '关'}`;
+      mVib.classList.toggle('on', prefs.vibrate);
+      mVib.textContent = `📳 触感震动：${prefs.vibrate ? '开' : '关'}`;
       updateZoomReadout();
     }
 
@@ -3461,20 +3723,23 @@
       const btnFlash = document.getElementById('btnFlash');
       const btnScissor = document.getElementById('btnScissor');
 
+      let flashText = '🔦 洞察照明';
+      let flashGlow = false;
+      let flashDisabled = false;
       if (flashActiveUntil > now) {
-        const left = ((flashActiveUntil - now) / 1000).toFixed(1);
-        btnFlash.textContent = `🔦 照明中 ${left}s`;
-        btnFlash.classList.add('active-glow');
-        btnFlash.disabled = true;
+        flashText = `🔦 照明中 ${((flashActiveUntil - now) / 1000).toFixed(1)}s`;
+        flashGlow = true;
+        flashDisabled = true;
       } else if (flashCooldownUntil > now) {
-        const cd = Math.ceil((flashCooldownUntil - now) / 1000);
-        btnFlash.textContent = `🔦 冷却 ${cd}s`;
-        btnFlash.classList.remove('active-glow');
-        btnFlash.disabled = true;
-      } else {
-        btnFlash.textContent = '🔦 洞察照明';
-        btnFlash.classList.remove('active-glow');
-        btnFlash.disabled = false;
+        flashText = `🔦 冷却 ${Math.ceil((flashCooldownUntil - now) / 1000)}s`;
+        flashDisabled = true;
+      }
+      const nextFlashSig = `${flashText}|${flashGlow}|${flashDisabled}`;
+      if (nextFlashSig !== lastFlashBtnSig) {
+        lastFlashBtnSig = nextFlashSig;
+        btnFlash.textContent = flashText;
+        btnFlash.classList.toggle('active-glow', flashGlow);
+        btnFlash.disabled = flashDisabled;
       }
 
       btnScissor.textContent = scissorArmed ? '✂️ 点击蛛网牌...' : `✂️ 剪网 ×${state.scissorsLeft}`;
@@ -3504,33 +3769,47 @@
 
       dockUndo.disabled = state.history.length === 0 || (state.mode === 'inferno' && state.undosLeft <= 0);
 
-      // 地狱模式：把底部第 2 槽动态切为「洞察照明」（长按或右侧仍可剪网，或照明冷却中展示倒计时）
-      dockAction.classList.remove('armed', 'active-glow', 'on');
+      // 仅在状态实际变化时更新 DOM，彻底消除 4Hz innerHTML 重绘导致的手机端偶发吞点击
+      let actIco = '💡';
+      let actTxt = '提示';
+      let actCls = '';
+      let actDisabled = !rules.allowHint;
+
       if (state.mode === 'inferno') {
         const now = Date.now();
+        actIco = '🔦';
         if (flashActiveUntil > now) {
-          dockAction.innerHTML = `<span class="dock-ico">🔦</span><span>${((flashActiveUntil - now) / 1000).toFixed(0)}s</span>`;
-          dockAction.classList.add('active-glow');
-          dockAction.disabled = true;
+          actTxt = `${Math.ceil((flashActiveUntil - now) / 1000)}s`;
+          actCls = 'active-glow';
+          actDisabled = true;
         } else if (flashCooldownUntil > now) {
-          dockAction.innerHTML = `<span class="dock-ico">🔦</span><span>${Math.ceil((flashCooldownUntil - now) / 1000)}s</span>`;
-          dockAction.disabled = true;
+          actTxt = `${Math.ceil((flashCooldownUntil - now) / 1000)}s`;
+          actDisabled = true;
         } else {
-          dockAction.innerHTML = `<span class="dock-ico">🔦</span><span>照明</span>`;
-          dockAction.disabled = false;
+          actTxt = '照明';
+          actDisabled = false;
         }
-      } else {
-        dockAction.innerHTML = `<span class="dock-ico">💡</span><span>提示</span>`;
-        dockAction.disabled = !rules.allowHint;
+      }
+
+      const nextDockSig = `${actIco}|${actTxt}|${actCls}|${actDisabled}`;
+      if (nextDockSig !== lastDockActionSig) {
+        lastDockActionSig = nextDockSig;
+        dockAction.classList.remove('armed', 'active-glow', 'on');
+        if (actCls) dockAction.classList.add(actCls);
+        dockAction.innerHTML = `<span class="dock-ico">${actIco}</span><span>${actTxt}</span>`;
+        dockAction.disabled = actDisabled;
       }
 
       if (rules.dealRule === 'none' || state.stock.length === 0) {
         dockDeal.disabled = true;
+        dockDeal.classList.remove('blocked-hint');
         dockDealBadge.style.display = 'none';
       } else {
         const perDeal = rules.dealRule === 'reserve3' ? 3 : rules.cols;
         const roundsLeft = Math.ceil(state.stock.length / perDeal);
-        dockDeal.disabled = !canDealStock().ok;
+        // 有空列阻挡发牌时保持可点击，点击后弹窗说明并自动定位高亮空列！
+        dockDeal.disabled = false;
+        dockDeal.classList.toggle('blocked-hint', !canDealStock().ok);
         dockDealBadge.style.display = 'inline-block';
         dockDealBadge.textContent = String(roundsLeft);
       }
@@ -3592,12 +3871,15 @@
     }
 
     function computeColumnOffsets(colLen, faceDownCount, cardHeight) {
-      const avail = Math.max(380, window.innerHeight - 330);
+      // 动态测算牌桌真实可用高度（专注模式 / 精简移动端顶栏后牌列自动舒展！）
+      const scrollTop = tableauScroll ? tableauScroll.getBoundingClientRect().top : 260;
+      const bottomReserve = window.innerWidth <= 768 ? 82 : 24;
+      const avail = Math.max(360, window.innerHeight - scrollTop - bottomReserve);
       const faceUpCount = Math.max(0, colLen - faceDownCount);
       let downStep = Math.round(cardHeight * 0.14);
-      let upStep = Math.round(cardHeight * 0.27);
+      let upStep = Math.round(cardHeight * 0.28);
       downStep = Math.max(8, Math.min(16, downStep));
-      upStep = Math.max(20, Math.min(34, upStep));
+      upStep = Math.max(20, Math.min(35, upStep));
 
       if (colLen <= 1) return { downStep, upStep };
       const needed = faceDownCount * downStep + Math.max(0, faceUpCount - 1) * upStep + cardHeight;
@@ -3682,7 +3964,7 @@
             const movable = isRunMovable(colIdx, cardIdx);
             if (movable) {
               cardEl.classList.add('movable');
-              if (cardIdx < col.length - 1 || (cardIdx > 0 && isRunMovable(colIdx, cardIdx - 1))) {
+              if (isCardInVisualLinkedRun(colIdx, cardIdx)) {
                 cardEl.classList.add('in-pure-run');
               }
             } else {
@@ -3695,6 +3977,7 @@
 
             const fogged = isCardFogged(colIdx, cardIdx);
             if (fogged) cardEl.classList.add('fogged');
+            else if (isCardFogWarning(colIdx, cardIdx)) cardEl.classList.add('fog-warning');
             if (card.webbed) cardEl.classList.add('webbed');
 
             if (selected && selected.col === colIdx && cardIdx >= selected.index) {
@@ -3927,12 +4210,15 @@
       }
     });
 
-    window.addEventListener('pointercancel', () => {
+    function cancelActiveDrag() {
       if (!dragCtx) return;
       stopEdgeScrollLoop();
       cleanupDragVisual(dragCtx);
       dragCtx = null;
-    });
+    }
+
+    window.addEventListener('pointercancel', cancelActiveDrag);
+    window.addEventListener('blur', cancelActiveDrag);
 
     function startDragVisual(ctx, clientX, clientY) {
       ctx.dragging = true;
@@ -4004,14 +4290,15 @@
     }
 
     function handleCardClick(colIdx, cardIdx) {
-      // 开启单点快移时，直接飞向最优目标列
+      // 开启单点快移时，直接带飞牌动效飞向最优目标列
       if (prefs.smartClick) {
         const best = findBestMoveForCard(colIdx, cardIdx);
         if (best) {
-          executeMove(best.fromCol, best.fromIndex, best.toCol);
+          executeMove(best.fromCol, best.fromIndex, best.toCol, { animateFlight: true });
           return;
         }
         sfx.error();
+        haptic([20, 26, 20]);
         const el = tableauGrid.querySelector(`.card[data-col="${colIdx}"][data-index="${cardIdx}"]`);
         if (el) {
           el.classList.add('invalid-shake');
@@ -4026,6 +4313,7 @@
       } else {
         selected = { col: colIdx, index: cardIdx };
         sfx.cardSlide();
+        haptic(6);
       }
       renderBoard();
     }
@@ -4035,6 +4323,10 @@
        ========================================================================= */
     function showToast(msg) {
       const host = document.getElementById('toastHost');
+      // 最多同时保留 2 条轻提示，防止高频点击时堆叠遮挡牌面
+      while (host.children.length >= 2) {
+        host.firstElementChild.remove();
+      }
       const div = document.createElement('div');
       div.className = 'toast';
       div.textContent = msg;
@@ -4042,10 +4334,16 @@
       setTimeout(() => div.remove(), 2750);
     }
 
-    function showCoachBanner(text, type = 'info') {
+    function showCoachBanner(text, type = 'info', withDeadlockActions = false) {
       const el = document.getElementById('coachBanner');
       el.className = 'coach-banner visible active-tip' + (type === 'warn' ? ' warn' : type === 'danger' ? ' danger' : '');
       document.getElementById('coachText').textContent = text;
+      const actions = document.getElementById('coachActions');
+      actions.innerHTML = (withDeadlockActions
+        ? `<button class="btn" data-coach-act="undo" style="padding:3px 8px;font-size:11px;">↩ 撤销</button>
+           <button class="btn" data-coach-act="replay" style="padding:3px 8px;font-size:11px;">🔁 重玩</button>
+           <button class="btn btn-accent" data-coach-act="new" style="padding:3px 8px;font-size:11px;">🎴 新局</button>`
+        : '') + `<button class="btn" data-coach-act="close" style="padding:3px 8px;font-size:11px;">知道了</button>`;
     }
 
     function hideCoachBanner() {
@@ -4148,38 +4446,64 @@
       }
     });
 
-    // 顶部工具按钮
-    document.getElementById('btn4Color').addEventListener('click', () => {
+    // 顶部工具按钮 & 移动端偏好抽屉统一逻辑
+    function toggleFourColor() {
       prefs.fourColor = !prefs.fourColor;
       savePrefs();
       applyBodyTheme();
       renderFoundationsAndStock();
       showToast(prefs.fourColor ? '🎨 已切换高对比四色牌面（♠黑 ♥红 ♦蓝 ♣绿）' : '🎨 已切换经典双色牌面');
-    });
+    }
 
-    document.getElementById('btnSmartClick').addEventListener('click', () => {
+    function toggleSmartClick() {
       prefs.smartClick = !prefs.smartClick;
       selected = null;
       savePrefs();
       applyBodyTheme();
       renderBoard();
       showToast(prefs.smartClick ? '⚡ 已开启单点智能快移' : '👆 已切换为两步点选 / 拖拽模式');
-    });
+    }
 
-    document.getElementById('btnSound').addEventListener('click', () => {
+    function toggleSoundPref() {
       prefs.sound = !prefs.sound;
       sfx.enabled = prefs.sound;
       savePrefs();
       applyBodyTheme();
       if (prefs.sound) sfx.cardFlip();
-    });
+    }
 
-    document.getElementById('btnVibrate').addEventListener('click', () => {
+    function toggleVibratePref() {
       prefs.vibrate = !prefs.vibrate;
       savePrefs();
       applyBodyTheme();
       if (prefs.vibrate) haptic(14);
       showToast(prefs.vibrate ? '📳 已开启触感震动反馈' : '📴 已关闭震动反馈');
+    }
+
+    function togglePrefsPopover(forceOff = false) {
+      const pop = document.getElementById('prefsPopover');
+      const next = forceOff ? false : !pop.classList.contains('open');
+      pop.classList.toggle('open', next);
+      document.getElementById('btnMobilePrefs').classList.toggle('on', next);
+    }
+
+    document.getElementById('btn4Color').addEventListener('click', toggleFourColor);
+    document.getElementById('mBtn4Color').addEventListener('click', toggleFourColor);
+    document.getElementById('btnSmartClick').addEventListener('click', toggleSmartClick);
+    document.getElementById('mBtnSmartClick').addEventListener('click', toggleSmartClick);
+    document.getElementById('btnSound').addEventListener('click', toggleSoundPref);
+    document.getElementById('mBtnSound').addEventListener('click', toggleSoundPref);
+    document.getElementById('btnVibrate').addEventListener('click', toggleVibratePref);
+    document.getElementById('mBtnVibrate').addEventListener('click', toggleVibratePref);
+    document.getElementById('btnMobilePrefs').addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePrefsPopover();
+    });
+    document.addEventListener('click', (e) => {
+      const pop = document.getElementById('prefsPopover');
+      if (pop.classList.contains('open') && !pop.contains(e.target) && e.target.id !== 'btnMobilePrefs') {
+        togglePrefsPopover(true);
+      }
     });
 
     function setBoardZoom(nextZoom) {
@@ -4243,10 +4567,18 @@
     document.getElementById('btnAutoComplete').addEventListener('click', runAutoComplete);
     document.getElementById('stockPile').addEventListener('click', () => dealFromStock(false));
     document.getElementById('statSeedWrap').addEventListener('click', openSeedModal);
-    document.getElementById('btnCoachClose').addEventListener('click', () => {
-      hintVisual = null;
-      hideCoachBanner();
-      renderBoard();
+    document.getElementById('coachActions').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-coach-act]');
+      if (!btn) return;
+      const act = btn.dataset.coachAct;
+      if (act === 'undo') undoMove();
+      else if (act === 'replay') requestReplayCurrent();
+      else if (act === 'new') startNewGame(state.mode);
+      else {
+        hintVisual = null;
+        hideCoachBanner();
+        renderBoard();
+      }
     });
 
     // 防误触二次确认新局 / 重玩
@@ -4355,7 +4687,11 @@
       const k = e.key.toLowerCase();
 
       if (k === 'escape') {
-        if (document.querySelector('.modal-backdrop.open')) {
+        if (dragCtx) {
+          cancelActiveDrag();
+        } else if (document.getElementById('prefsPopover').classList.contains('open')) {
+          togglePrefsPopover(true);
+        } else if (document.querySelector('.modal-backdrop.open')) {
           closeAllModals();
         } else if (document.getElementById('zoomBar').classList.contains('open')) {
           toggleZoomBar(true);
