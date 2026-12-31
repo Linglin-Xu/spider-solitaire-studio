@@ -871,17 +871,22 @@
       50% { transform: scale(1.04); }
     }
 
-    .tableau-col.drop-valid .col-empty-slot,
-    .tableau-col.drop-valid::after {
+    .tableau-col.drop-valid .col-empty-slot {
       border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .tableau-col.drop-valid {
+      box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.03);
     }
 
     .tableau-col.drop-target {
-      background: rgba(16, 185, 129, 0.12);
+      background: rgba(16, 185, 129, 0.14);
       box-shadow: inset 0 0 0 2px var(--accent);
     }
     body.mode-inferno .tableau-col.drop-target {
-      background: rgba(244, 63, 94, 0.14);
+      background: rgba(244, 63, 94, 0.16);
     }
 
     .tableau-col.hint-dest {
@@ -996,6 +1001,16 @@
     @keyframes cardFlipPop {
       0% { transform: scaleX(0.15) translateY(-4px); filter: brightness(1.25); }
       100% { transform: scaleX(1) translateY(0); filter: brightness(1); }
+    }
+
+    .card.just-dealt {
+      animation: cardDealIn 260ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+      animation-delay: var(--deal-delay, 0ms);
+    }
+
+    @keyframes cardDealIn {
+      0% { opacity: 0; transform: translateY(-28px) scale(0.94); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .card.invalid-shake {
@@ -2355,19 +2370,22 @@
     let lastRestartClickTs = 0;
     let lastReplayClickTs = 0;
     let flippedCardIds = new Set();
+    let dealtCardIds = new Map(); // cardId -> stagger delay ms
+    let lastLockedToastTs = 0;
     let lastDockActionSig = '';
     let lastFlashBtnSig = '';
 
-    // 高精度单调计时器（切后台自动暂停）
+    // 高精度单调计时器（切后台 / 查看弹窗自动暂停）
     let timerRunning = false;
     let timerLastPerf = 0;
 
     function getBoardKey(mode = state?.mode) {
-      if (mode === 'classic') return `classic_${prefs.classicSuits}`;
-      if (mode === 'optimized') return `optimized_${prefs.optimizedSuits}`;
-      if (mode === 'inferno') return `inferno_${prefs.infernoTier}_${prefs.infernoSuits}`;
-      const vid = prefs.variantId;
-      return `variants_${vid}_${prefs.variantSuits[vid] || VARIANTS[vid].defaultSuits}`;
+      const target = mode || 'classic';
+      const rules = getCurrentRules(target);
+      if (target === 'classic') return `classic_${rules.suitsCount}`;
+      if (target === 'optimized') return `optimized_${rules.suitsCount}`;
+      if (target === 'inferno') return `inferno_${rules.inferno.id}_${rules.suitsCount}`;
+      return `variants_${rules.variant.id}_${rules.suitsCount}`;
     }
 
     function getCurrentRules(mode = state.mode) {
@@ -2867,6 +2885,7 @@
       // 若原列露出暗牌，自动翻开
       let revealedNew = false;
       flippedCardIds.clear();
+      dealtCardIds.clear();
       if (fromCol.length > 0 && !fromCol[fromCol.length - 1].faceUp) {
         const revealed = fromCol[fromCol.length - 1];
         revealed.faceUp = true;
@@ -3045,6 +3064,7 @@
         : Math.min(rules.cols, state.stock.length);
 
       flippedCardIds.clear();
+      dealtCardIds.clear();
       const newlyDealt = [];
       for (let c = 0; c < dealCount; c++) {
         const card = state.stock.pop();
@@ -3053,7 +3073,7 @@
         card.revealedAtMove = state.moves;
         card.webbed = false;
         state.columns[c].push(card);
-        flippedCardIds.add(card.id);
+        dealtCardIds.set(card.id, Math.min(c, 12) * 24);
         newlyDealt.push({ card, colIdx: c });
       }
 
@@ -3096,6 +3116,8 @@
       }
 
       clearSelectionAndHint();
+      flippedCardIds.clear();
+      dealtCardIds.clear();
       const prev = state.history.pop();
       state.columns = prev.columns;
       state.stock = prev.stock;
@@ -3106,6 +3128,7 @@
       state.scissorsLeft = prev.scissorsLeft;
 
       sfx.cardSlide();
+      haptic(7);
       saveCurrentBoard();
       renderAll();
     }
@@ -3127,6 +3150,8 @@
     function restoreBookmark() {
       if (!state || !state.bookmark) return;
       clearSelectionAndHint();
+      flippedCardIds.clear();
+      dealtCardIds.clear();
       pushSnapshot();
       const b = deepClone(state.bookmark);
       state.columns = b.columns;
@@ -3306,6 +3331,10 @@
         hintVisual = best;
         selected = null;
         renderBoard();
+        const hintEl = tableauGrid.querySelector('.card.hint-source');
+        if (hintEl) {
+          try { hintEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch {}
+        }
         const prefix = state.mode === 'optimized' ? '🧠 战术教练：' : '💡 建议走法：';
         showCoachBanner(`${prefix}${best.reason}（第 ${best.fromCol + 1} 列 → 第 ${best.toCol + 1} 列）`, 'info');
         sfx.cardFlip();
@@ -3482,13 +3511,25 @@
       scissorArmed = false;
       flashActiveUntil = 0;
       flashCooldownUntil = 0;
+      lastDockActionSig = '';
+      lastFlashBtnSig = '';
       document.body.classList.remove('scissor-armed', 'flash-active');
       flippedCardIds.clear();
+      dealtCardIds.clear();
       hideCoachBanner();
       stopTimer();
       saveCurrentBoard();
       applyBodyTheme();
       renderAll();
+    }
+
+    function isValidSavedBoard(saved, rules) {
+      if (!saved || !Array.isArray(saved.columns) || saved.columns.length !== rules.cols) return false;
+      if (saved.suitsCount !== rules.suitsCount || saved.won) return false;
+      if (!Array.isArray(saved.stock) || !Array.isArray(saved.foundations)) return false;
+      return saved.columns.every((col) =>
+        Array.isArray(col) && col.every((c) => c && typeof c.rank === 'number' && typeof c.suit === 'string' && typeof c.id === 'number')
+      );
     }
 
     function loadOrStartMode(mode) {
@@ -3497,19 +3538,18 @@
       const rules = getCurrentRules(mode);
       const key = getBoardKey(mode);
       const saved = savedBoards[key];
-      if (
-        saved &&
-        Array.isArray(saved.columns) &&
-        saved.columns.length === rules.cols &&
-        saved.suitsCount === rules.suitsCount &&
-        !saved.won
-      ) {
+      if (isValidSavedBoard(saved, rules)) {
         state = deepClone(saved);
         selected = null;
         hintVisual = null;
         scissorArmed = false;
+        flashActiveUntil = 0;
+        flashCooldownUntil = 0;
+        lastDockActionSig = '';
+        lastFlashBtnSig = '';
         document.body.classList.remove('scissor-armed', 'flash-active');
         flippedCardIds.clear();
+        dealtCardIds.clear();
         hideCoachBanner();
         stopTimer();
         if (state.moves > 0) startTimerIfNeeded();
@@ -3951,6 +3991,9 @@
         if (hintVisual && hintVisual.toCol === colIdx) {
           colEl.classList.add('hint-dest');
         }
+        if (selected && canDropOnColumn(selected.col, selected.index, colIdx)) {
+          colEl.classList.add('drop-valid');
+        }
 
         if (col.length === 0) {
           const empty = document.createElement('div');
@@ -3990,6 +4033,9 @@
 
             if (flippedCardIds.has(card.id)) {
               cardEl.classList.add('just-flipped');
+            } else if (dealtCardIds.has(card.id)) {
+              cardEl.classList.add('just-dealt');
+              cardEl.style.setProperty('--deal-delay', dealtCardIds.get(card.id) + 'ms');
             }
 
             const fogged = isCardFogged(colIdx, cardIdx);
@@ -4153,12 +4199,25 @@
       }
 
       if (!isRunMovable(colIdx, cardIdx)) {
+        sfx.error();
+        haptic([20, 26, 20]);
+        cardEl.classList.add('invalid-shake');
+        setTimeout(() => cardEl.classList.remove('invalid-shake'), 280);
+        const nowTs = Date.now();
         if (card.webbed) {
-          sfx.error();
-          haptic([24, 30, 24]);
-          cardEl.classList.add('invalid-shake');
-          setTimeout(() => cardEl.classList.remove('invalid-shake'), 280);
           showToast('🕸️ 该牌已被蛛网封印！在其上接同花色下一张牌、完成K→A或使用剪网可破除。');
+        } else if (nowTs - lastLockedToastTs > 1800) {
+          lastLockedToastTs = nowTs;
+          const col = state.columns[colIdx];
+          const hasWebBelow = col.slice(cardIdx + 1).some((c) => c.webbed);
+          if (hasWebBelow) {
+            showToast('🕸️ 下方存在蛛网封印牌，需先破网才能整体拖动');
+          } else {
+            const mr = getCurrentRules().moveRule;
+            if (mr === 'same_color') showToast('🦋 狼蛛模式仅「同颜色连续降序」牌组可整体拖动');
+            else if (mr === 'any_desc') showToast('🖤 黑寡妇仅「连续降序」牌组可整体拖动');
+            else showToast('💡 仅「同花色连续降序」牌组可整体拖动');
+          }
         }
         return;
       }
@@ -4265,6 +4324,14 @@
       ghost.style.transform = `translate3d(${clientX - ctx.offsetX}px, ${clientY - ctx.offsetY}px, 0)`;
       document.body.appendChild(ghost);
       ctx.ghostEl = ghost;
+
+      // 拖拽开始即点亮全部合法目标列，显著降低跨列放置找点成本
+      tableauGrid.querySelectorAll('.tableau-col').forEach((cEl) => {
+        const ci = Number(cEl.dataset.col);
+        if (canDropOnColumn(ctx.colIdx, ctx.cardIdx, ci)) {
+          cEl.classList.add('drop-valid');
+        }
+      });
     }
 
     function updateDragHoverTarget(gx, gy) {
@@ -4284,8 +4351,8 @@
         if (!canDropOnColumn(dragCtx.colIdx, dragCtx.cardIdx, ci)) return;
 
         const r = colEl.getBoundingClientRect();
-        const xOverlap = Math.max(0, Math.min(cardRect.right, r.right) - Math.max(cardRect.left, r.left));
-        const yOverlap = Math.max(0, Math.min(cardRect.bottom, r.bottom + 80) - Math.max(cardRect.top, r.top - 40));
+        const xOverlap = Math.max(0, Math.min(cardRect.right, r.right + 6) - Math.max(cardRect.left, r.left - 6));
+        const yOverlap = Math.max(0, Math.min(cardRect.bottom, r.bottom + 140) - Math.max(cardRect.top, r.top - 50));
         const area = xOverlap * yOverlap;
         if (area > bestOverlap) {
           bestOverlap = area;
@@ -4303,7 +4370,7 @@
     function cleanupDragVisual(ctx) {
       if (ctx.ghostEl) ctx.ghostEl.remove();
       tableauGrid.querySelectorAll('.dragging-origin').forEach((el) => el.classList.remove('dragging-origin'));
-      tableauGrid.querySelectorAll('.drop-target').forEach((el) => el.classList.remove('drop-target'));
+      tableauGrid.querySelectorAll('.drop-target, .drop-valid').forEach((el) => el.classList.remove('drop-target', 'drop-valid'));
     }
 
     function handleCardClick(colIdx, cardIdx) {
@@ -4382,23 +4449,33 @@
     }
 
     function openModal(id) {
+      stopTimer();
       document.getElementById(id).classList.add('open');
     }
 
     function closeAllModals() {
+      const hadOpen = document.querySelectorAll('.modal-backdrop.open').length > 0;
       document.querySelectorAll('.modal-backdrop.open').forEach((m) => m.classList.remove('open'));
+      if (hadOpen && state && !state.won && state.moves > 0 && !document.hidden) {
+        startTimerIfNeeded();
+      }
     }
 
     function openSeedModal() {
       document.getElementById('seedInput').value = state.seed;
       const key = getBoardKey();
       const rec = records[key];
-      document.getElementById('recordsSummary').innerHTML = rec
+      const totalWins = Object.values(records).reduce((sum, r) => sum + (r?.wins || 0), 0);
+      document.getElementById('recordsSummary').innerHTML = (rec
         ? `<div class="rule-tag" style="width:100%;justify-content:space-between;padding:8px 12px;">
-             <span>当前模式历史战绩</span>
+             <span>当前模式战绩</span>
              <strong>胜 ${rec.wins} 局 · 最高 ${rec.bestScore} 分 · 最快 ${formatTime(rec.bestTime || 0)}</strong>
            </div>`
-        : `<div class="rule-tag" style="width:100%;padding:8px 12px;">当前模式尚无通关记录，祝你旗开得胜！</div>`;
+        : `<div class="rule-tag" style="width:100%;padding:8px 12px;">当前模式尚无通关记录，祝你旗开得胜！</div>`)
+        + `<div class="rule-tag" style="width:100%;justify-content:space-between;padding:6px 12px;margin-top:6px;">
+             <span>全工坊累计通关</span>
+             <strong>${totalWins} 局</strong>
+           </div>`;
       openModal('seedModal');
     }
 
